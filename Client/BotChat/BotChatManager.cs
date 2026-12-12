@@ -42,6 +42,14 @@ namespace Client.BotChat
         /// </summary>
         public ushort CurrentSessionId { get; private set; } = 0;
 
+        private uint _openBotUid;
+
+        /// <inheritdoc />
+        public bool IsBotChatOpen => _openBotUid != 0;
+
+        /// <inheritdoc />
+        public uint OpenBotChatUid => _openBotUid;
+
         /// <summary>
         /// Client side mission session counter (same scheme as the trade
         /// session counter).
@@ -83,6 +91,7 @@ namespace Client.BotChat
         /// <param name="botUid">Entity id of the bot</param>
         public void NotifyDynChatOpen(uint botUid)
         {
+            _openBotUid = botUid;
             OnDynChatOpen?.Invoke(botUid);
         }
 
@@ -92,6 +101,8 @@ namespace Client.BotChat
         /// <param name="botUid">Entity id of the bot</param>
         public void NotifyDynChatClose(uint botUid)
         {
+            if (_openBotUid == botUid)
+                _openBotUid = 0;
             OnDynChatClose?.Invoke(botUid);
         }
 
@@ -102,6 +113,7 @@ namespace Client.BotChat
         {
             CurrentSessionId = 0;
             CurrentMissionSessionId = 0;
+            _openBotUid = 0;
             OnSessionForceEnd?.Invoke();
         }
 
