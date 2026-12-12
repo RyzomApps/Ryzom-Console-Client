@@ -197,7 +197,9 @@ namespace Client.Helper.Crypter
             Check.Null("cryptPrefix", cryptPrefix);
             Check.Range("keyCharacters", keyCharacters, 0, int.MaxValue);
 
-            string regex = $@"\A{Regex.Escape(cryptPrefix)}(rounds=(?<rounds>[0-9]{{1,9}})\$)?(?<salt>[A-Za-z0-9]{{1,200}})(\$(?<crypt>[A-Za-z0-9]{{{keyCharacters}}}))?\z";
+            //string regex = $@"\A{Regex.Escape(cryptPrefix)}(rounds=(?<rounds>[0-9]{{1,9}})\$)?(?<salt>[A-Za-z0-9]{{1,200}})(\$(?<crypt>[A-Za-z0-9]{{{keyCharacters}}}))?\z";
+            string regex = $@"\A{Regex.Escape(cryptPrefix)}(rounds=(?<rounds>[0-9]{{1,9}})\$)?(?<salt>[./0-9A-Za-z]{{1,200}})(\$(?<crypt>[./0-9A-Za-z]{{{keyCharacters}}}))?\z";
+
             return new Regex(regex, RegexOptions.CultureInvariant);
         }
 
