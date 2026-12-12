@@ -1,4 +1,9 @@
-﻿using API;
+﻿/// <summary>
+/// Modified 2026-12-12 by RCC/API agent (Winch Gate port maintenance):
+/// IsPluginLogLine - prefix filter so the client log broadcast does not duplicate
+/// plugin-originated lines.
+/// </summary>
+using API;
 using API.Chat;
 using API.Commands;
 using API.Exceptions;
@@ -1044,6 +1049,27 @@ namespace Client.Plugins
         internal void OnPluginLog(string pluginName, string level, string message)
         {
             DispatchListenerEvent(listener => listener.OnPluginLog(pluginName, level, message));
+        }
+
+        /// <summary>
+        /// True when a client log line was already dispatched by PluginLoggerWrapper, i.e. it
+        /// carries a "[pluginname] " (or "[prefix] ") prefix of a loaded plugin. Used to keep
+        /// the client log broadcast (LoggerBase.LogTapped) from duplicating plugin lines.
+        /// </summary>
+        public bool IsPluginLogLine(string message)
+        {
+            if (message.Length < 3 || message[0] != '[')
+                return false;
+
+            foreach (var plugin in _plugins.ToArray())
+            {
+                var desc = plugin.GetDescription();
+                var prefix = desc.GetPrefix();
+                var name = prefix != null ? $"[{prefix}] " : $"[{desc.GetName()}] ";
+                if (message.StartsWith(name, StringComparison.Ordinal))
+                    return true;
+            }
+            return false;
         }
 
         #endregion

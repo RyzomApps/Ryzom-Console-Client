@@ -1,4 +1,8 @@
-﻿///////////////////////////////////////////////////////////////////
+﻿/// <summary>
+/// Modified 2026-12-12 by RCC/API agent (Winch Gate port maintenance):
+/// added the static LogTapped hook - client log lines are broadcast to plugin listeners.
+/// </summary>
+///////////////////////////////////////////////////////////////////
 // This file contains modified code from 'Minecraft Console Client'
 // https://github.com/ORelio/Minecraft-Console-Client
 // which is released under CDDL-1.0 License
@@ -8,6 +12,7 @@
 
 using API.Logger;
 using Client.Helper;
+using System;
 
 namespace Client.Logger
 {
@@ -16,6 +21,26 @@ namespace Client.Logger
     /// </summary>
     public abstract class LoggerBase : ILogger
     {
+        /// <summary>
+        /// Optional client-wide tap, invoked with (level, message) for every console log
+        /// line the default logger emits. The client wires it to broadcast client logs to
+        /// plugin listeners (level: debug/info/warn/error/chat). Set once at startup.
+        /// </summary>
+        public static Action<string, string> LogTapped;
+
+        /// <summary>Fires <see cref="LogTapped"/>; never throws into the logger.</summary>
+        protected static void Tap(string level, string msg)
+        {
+            try
+            {
+                LogTapped?.Invoke(level, msg);
+            }
+            catch
+            {
+                // A listener fault must never break logging.
+            }
+        }
+
         public bool DebugEnabled { get; set; } = false;
         /// <inheritdoc />
         public bool WarnEnabled { get; set; } = true;

@@ -1,4 +1,9 @@
-﻿///////////////////////////////////////////////////////////////////
+﻿/// <summary>
+/// Modified 2026-12-12 by RCC/API agent (Winch Gate port maintenance):
+/// IClient session/connection getters, GetSessionInfo, client log broadcast to plugin
+/// listeners (LoggerBase.LogTapped), console piped-stdin prompt fix, core4 data selection.
+/// </summary>
+///////////////////////////////////////////////////////////////////
 // This file contains modified code from 'Ryzom - MMORPG Framework'
 // http://dev.ryzom.com/projects/ryzom/
 // which is released under GNU Affero General Public License.
@@ -15,7 +20,6 @@
 
 using API;
 using API.Chat;
-using API.Client;
 using API.Client;
 using API.Commands;
 using API.Database;
@@ -58,6 +62,7 @@ using System.Linq;
 using System.Net.Sockets;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using static System.Threading.Thread;
 
 namespace Client
@@ -210,6 +215,44 @@ namespace Client
         }
 
         /// <inheritdoc />
+        public API.Client.SessionInfo GetSessionInfo()
+        {
+            return InvokeOnMainThread(() =>
+            {
+                var characters = new List<API.Client.CharacterInfo>();
+                var shardNames = new List<string>(GetNetworkManager().ShardNames);
+                var summaries = GetNetworkManager().CharacterSummaries;
+                for (var i = 0; i < summaries.Count; i++)
+                {
+                    var cs = summaries[i];
+                    characters.Add(new API.Client.CharacterInfo
+                    {
+                        Name = EntityHelper.RemoveShardFromName(cs.Name),
+                        Slot = i,
+                        People = cs.People,
+                        ShardIndex = (int)cs.Mainland,
+                        ShardName = cs.Mainland < shardNames.Count ? shardNames[(int)cs.Mainland] : string.Empty,
+                    });
+                }
+
+                var selectedSlot = ClientConfig.SelectCharacter;
+                var selectedName = selectedSlot >= 0 && selectedSlot < characters.Count
+                    ? characters[selectedSlot].Name
+                    : null;
+
+                return new API.Client.SessionInfo
+                {
+                    Account = ClientConfig.Username,
+                    ShardServer = ClientConfig.ApplicationServer,
+                    Characters = characters,
+                    ShardNames = shardNames,
+                    SelectedSlot = selectedSlot,
+                    SelectedName = selectedName,
+                };
+            });
+        }
+
+        /// <inheritdoc />
         public bool IsPositionPushEnabled() => ClientConfig.SendPosition;
 
         /// <inheritdoc />
@@ -300,6 +343,15 @@ namespace Client
 
             Plugins = new PluginManager(this);
             Plugins.RegisterInterface(typeof(PluginLoader));
+
+            // Broadcast client log lines to plugin listeners (ctrl.log ring and friends).
+            // Plugin-originated lines are dispatched by PluginLoggerWrapper with their plugin
+            // name already; skip them here so they are not duplicated under "*".
+            LoggerBase.LogTapped = (level, message) =>
+            {
+                if (!Plugins.IsPluginLogLine(message))
+                    OnPluginLog("*", level, message);
+            };
 
             if (ClientConfig.UseDatabase)
                 _databaseManager = new DatabaseManager(this);

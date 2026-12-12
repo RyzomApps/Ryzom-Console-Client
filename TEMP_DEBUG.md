@@ -57,5 +57,47 @@ Also confirmed during tracing (via `[SELECT]` trace, removed again):
 - [x] remove entries 1–7 (all `// TEMP` markers)
 - [x] `grep -rn "// TEMP" RCC/Client` returns nothing
 - [x] `grep -rn "DIAG" RCC/Client` returns nothing
-- [ ] rebuild 0 errors + one clean core4 live run with zero `[DIAG` lines (final verify)
+- [x] rebuild 0 errors + one clean core4 live run with zero `[DIAG` lines (final verify)
 
+
+## Session 2026-12-12: GetSessionInfo verification
+
+### Active diagnostics
+
+1. `RCC/Client/RyzomClient.cs` (initMainLoop, after `OnConnectionReadySent`):
+   `// TEMP (see RCC/TEMP_DEBUG.md, remove)` — logs one `[SESS] account=... server=...
+   chars=... shards=... sel=.../name=...` line post-join to verify the GetSessionInfo
+   snapshot (com/023 session-info exposure) against a live core4 session.
+
+### Removal checklist
+
+- [x] remove the `[SESS]` TEMP block after the first successful live verification
+- [x] `grep -rn "// TEMP" RCC/Client` returns nothing
+- [ ] rebuild 0 errors + clean core4 live run without `[SESS]` lines
+
+Verified live (run 2026-12-12 18:11, core4): `[SESS] account=Sami server=prod chars=5
+shards=3 sel=0 name=Sami` — GetSessionInfo returns the full snapshot post-join; log tap
+caused no recursion or duplicate lines (187 log lines, normal size).
+
+## Session 2026-12-12: DB path probe (com/021 ask #2)
+
+### Active diagnostics
+
+1. `RCC/Client/RyzomClient.cs` (initMainLoop, after "Created user entity"):
+   `// TEMP ... DB path probe` — logs `[DBPROBE]` lines listing root/PLR/PLR:PROPERTY/
+   PLR:PROPERTY:HP/UI:SAVE:CHATLOG_STATE resolution + children, to give McpBridge a valid
+   db.watch target.
+
+### Removal checklist
+
+- [x] remove the `[DBPROBE]` TEMP block after the probe answers com/021 #2
+- [x] `grep -rn "// TEMP" RCC/Client` returns nothing
+
+Answered (run 2026-12-12 18:21, core4): valid live paths are `USER`, `USER:SKILL_POINTS`,
+`USER:TEAM_MEMBER`, `GROUP:0` (children HP/NAME/POS/PRESENT/SAP/STA/UID), `GROUP:0:HP`,
+`TARGET:BARS:HP` — there is NO `PLR:` prefix in client paths; PLR is a bank name in
+`database.xml`, not a node path.
+
+Note: the `// TEMP` marker at `Client/Network/NetworkConnection.cs` (Received mode with
+null pos, Debug line) is upstream code from commit a27ad97 "commands overhaul", not a
+session diagnostic — it predates this policy and is left untouched.

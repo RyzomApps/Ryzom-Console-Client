@@ -1,4 +1,8 @@
-﻿///////////////////////////////////////////////////////////////////
+﻿/// <summary>
+/// Modified 2026-12-12 by RCC/API agent (Winch Gate port maintenance):
+/// taps every displayed line into LoggerBase.LogTapped (client log broadcast).
+/// </summary>
+///////////////////////////////////////////////////////////////////
 // This file contains modified code from 'Minecraft Console Client'
 // https://github.com/ORelio/Minecraft-Console-Client
 // which is released under CDDL-1.0 License
@@ -55,6 +59,7 @@ namespace Client.Logger
                 {
                     Log($"\u00a78[DEBUG] {msg}");
                 }
+                Tap("debug", msg);
             }
 
             // Don't write debug lines here as it could cause a stack overflow
@@ -69,6 +74,7 @@ namespace Client.Logger
             {
                 ConsoleIO.WriteLogLine(msg);
             }
+            Tap("info", msg);
         }
 
         public override void Warn(string msg)
@@ -79,6 +85,7 @@ namespace Client.Logger
             lock (_loggerLock)
             {
                 Log($"\u00a76[WARN] {msg}");
+                Tap("warn", msg);
             }
         }
 
@@ -90,6 +97,7 @@ namespace Client.Logger
             lock (_loggerLock)
             {
                 Log($"\u00a7c[ERROR] {msg}");
+                Tap("error", msg);
             }
         }
 
@@ -106,6 +114,7 @@ namespace Client.Logger
                 {
                     Log(msg);
                 }
+                Tap("chat", msg);
             }
             else Debug($"[Logger] One Chat message filtered: {msg}");
         }
