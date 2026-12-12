@@ -1566,6 +1566,33 @@ namespace Client
             return output.ToString();
         }
 
+        /// <inheritdoc />
+        public IReadOnlyList<CommandInfo> GetCommandCatalogue()
+        {
+            var catalogue = new List<CommandInfo>();
+
+            foreach (var cmdName in _cmdNames)
+            {
+                if (!_cmds.TryGetValue(cmdName, out var cmd))
+                    continue;
+
+                // primary names only, aliases are listed inside the entry
+                if (!cmd.CmdName.Equals(cmdName, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                catalogue.Add(new CommandInfo(
+                    cmd.CmdName,
+                    cmd.GetCmdAliases()?.ToList() ?? [],
+                    cmd.CmdUsage ?? "",
+                    cmd.GetCmdDescTranslated() ?? "",
+                    cmd.CmdCategory,
+                    cmd.CmdAsync));
+            }
+
+            catalogue.Sort((a, b) => string.CompareOrdinal(a.Name, b.Name));
+            return catalogue;
+        }
+
         /// <inheritdoc>
         public bool IsValidCommand(string command)
         {
