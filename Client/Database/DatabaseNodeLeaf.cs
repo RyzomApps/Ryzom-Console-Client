@@ -360,9 +360,22 @@ namespace Client.Database
         public void NotifyObservers()
         {
             // notify observer
-            foreach (var it in _observers)
+            // iterate over a snapshot like the C++ original (obs = _Observers): a callback
+            // may subscribe/unsubscribe during dispatch; modifying _observers mid-foreach
+            // would throw inside ReadDelta and kill the network loop
+            switch (_observers.Count)
             {
-                it.Update(this);
+                case 0:
+                    break;
+                case 1:
+                    _observers[0].Update(this);
+                    break;
+                default:
+                    foreach (var it in _observers.ToArray())
+                    {
+                        it.Update(this);
+                    }
+                    break;
             }
 
             // mark parent branchs
