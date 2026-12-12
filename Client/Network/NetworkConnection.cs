@@ -1,3 +1,7 @@
+/// <summary>
+/// Modified 2026-12-12 by RCC/API agent (Winch Gate port maintenance):
+/// added public CurrentClientTick accessor (core4 POSITION serialization).
+/// </summary>
 ///////////////////////////////////////////////////////////////////
 // This file contains modified code from 'Ryzom - MMORPG Framework'
 // http://dev.ryzom.com/projects/ryzom/
@@ -134,6 +138,11 @@ namespace Client.Network
         /// the tick for the current frame (in the past)
         /// </summary>
         private uint _currentClientTick;
+
+        /// <summary>
+        /// Current client tick (core4 POSITION stream serializes it in front of the coordinates).
+        /// </summary>
+        public uint CurrentClientTick => _currentClientTick;
 
         /// <summary>
         /// the last tick sent by the server

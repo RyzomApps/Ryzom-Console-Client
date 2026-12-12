@@ -1,4 +1,8 @@
-﻿///////////////////////////////////////////////////////////////////
+﻿/// <summary>
+/// Modified 2026-12-12 by RCC/API agent (Winch Gate port maintenance):
+/// WebIG notification thread only starts when not IsCore4 (core4 shards have no WebIG).
+/// </summary>
+///////////////////////////////////////////////////////////////////
 // This file contains modified code from 'Ryzom - MMORPG Framework'
 // http://dev.ryzom.com/projects/ryzom/
 // which is released under GNU Affero General Public License.
@@ -85,8 +89,9 @@ namespace Client.Interface
             // Initialize inventory manager : link to DB and to interface element so must be here
             _inventoryManager?.Init();
 
-            // Start the WebIG Thread - TODO ADD PROXY
-            WebigThread.StartThread(_client, _webTransfer);
+            // Start the WebIG Thread - TODO ADD PROXY (core4 shards have no WebIG)
+            if (!ClientConfig.IsCore4)
+                WebigThread.StartThread(_client, _webTransfer);
 
             // Start the Browser Proxy
             if (ClientConfig.BrowserProxyEnabled)

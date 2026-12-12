@@ -1,6 +1,7 @@
 ﻿/// <summary>
 /// Modified 2026-12-12 by RCC/API agent (Winch Gate port maintenance):
-/// added MsgFile / DatabaseFile config entries (per-shard data file selection, core4 support).
+/// added MsgFile / DatabaseFile config entries (per-shard data file selection, core4 support)
+/// and the IsCore4 flag derived from them (gates WebIG thread and POSITION tick serialization).
 /// </summary>
 ///////////////////////////////////////////////////////////////////
 // This file contains modified code from 'Minecraft Console Client'
@@ -86,6 +87,13 @@ namespace Client.Config
         /// For a core4 shard set 'database_core4.xml'. The file's MD5 is part of the connection signature.
         /// </summary>
         public static string DatabaseFile = "database.xml";
+
+        /// <summary>
+        /// True when the configured data files are the core4 variants. Derived from the
+        /// MsgFile/DatabaseFile selection - core4 has no WebIG, so features like the
+        /// notification thread are switched off with it.
+        /// </summary>
+        public static bool IsCore4 => MsgFile.Contains("core4") || DatabaseFile.Contains("core4");
 
         /// <summary>True, if the original and NOT the translated chat messages should be displayed</summary>
         public static bool TranslateChat = true;
