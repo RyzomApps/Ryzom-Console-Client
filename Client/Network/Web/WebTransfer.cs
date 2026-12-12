@@ -66,15 +66,22 @@ namespace Client.Network.Web
         /// <returns>Response to the get request.</returns>
         public HttpResponseMessage Get(string url)
         {
-            // TODO: Check if trusted
-            url = AddWebIgParams(url, true);
+            try
+            {
+                // TODO: Check if trusted
+                url = AddWebIgParams(url, true);
 
-            var task = Task.Run(() => _httpClient.GetAsync(new Uri(url)));
-            task.Wait();
+                var task = Task.Run(() => _httpClient.GetAsync(new Uri(url)));
+                task.Wait();
 
-            _ryzomClient.Plugins.OnWebTransfer(url, task.Result);
+                _ryzomClient.Plugins.OnWebTransfer(url, task.Result);
 
-            return task.Result;
+                return task.Result;
+            }
+            catch
+            {
+                return new HttpResponseMessage();
+            }
         }
 
         /// <summary>

@@ -1185,7 +1185,11 @@ namespace Client
         /// </summary>
         private void CommandPrompt()
         {
-            Sleep(500);
+            try
+            {
+                Sleep(500);
+            }
+            catch { }
 
             while (true)
             {

@@ -96,7 +96,14 @@ namespace Client.Messages
             // execute callback
             else
             {
-                node.Callback(strm);
+                try
+                {
+                    node.Callback(strm);
+                }
+                catch (Exception e)
+                {
+                    RyzomClient.GetInstance().GetLogger()?.Error($"'{node.Name}' callback failed: {e.Message}");
+                }
             }
         }
 
