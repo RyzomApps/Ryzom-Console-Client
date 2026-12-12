@@ -3,6 +3,8 @@
 /// - observer notification iterates a snapshot (C++ notifyObservers copies its list),
 ///   so a callback may (un)subscribe during dispatch without corrupting the list;
 /// - GetNode implementations aligned with the C++ original (cdb_leaf.cpp).
+/// - nullable attribute (1-bit null flag in delta) and PACKED type support
+///   (4-bit nibble count + (nibbles*4)+4 payload bits, readPackedBitCount parity).
 /// </summary>
 ///////////////////////////////////////////////////////////////////
 // This file contains modified code from 'Ryzom - MMORPG Framework'
@@ -26,6 +28,9 @@ namespace Client.Database
     {
         /// <summary>property type</summary>
         private EPropType _type;
+
+        /// <summary>C++ m_Nullable: delta carries a 1-bit null flag before the value</summary>
+        private bool _nullable;
 
         /// <summary>
         /// gamecycle (servertick) of the last change for this value.
@@ -57,6 +62,10 @@ namespace Client.Database
         /// <inheritdoc />
         internal override void Init(XmlElement node, Action progressCallBack, bool mapBanks = false, BankHandler bankHandler = null)
         {
+            // Read nullable
+            var nullable = node.GetAttribute("nullable");
+            _nullable = nullable.Length > 0 && nullable[0] == '1';
+
             var type = node.GetAttribute("type");
 
             switch (type[0])
@@ -104,6 +113,11 @@ namespace Client.Database
                         {
                             _type = EPropType.TEXT;
                         }
+                        // IF it is a PACKED.
+                        else if (type == "PACKED")
+                        {
+                            _type = EPropType.PACKED;
+                        }
                         // ELSE type unknown.
                         else
                         {
@@ -124,22 +138,38 @@ namespace Client.Database
             {
                 // Read the Property Value according to the Property Type.
                 ulong recvd = 0;
-                uint bits;
 
-                if (_type == EPropType.TEXT)
+                ulong isNull = 0;
+                if (_nullable)
                 {
-                    bits = 32;
-                }
-                else if (_type <= EPropType.I64)
-                {
-                    bits = (uint)_type;
-                }
-                else
-                {
-                    bits = (uint)(_type - 64);
+                    f.Serial(ref isNull, 1);
                 }
 
-                f.Serial(ref recvd, (int)bits);
+                uint bits = 0;
+                if (isNull == 0)
+                {
+                    if (_type == EPropType.TEXT)
+                    {
+                        bits = 32;
+                    }
+                    else if (_type == EPropType.PACKED)
+                    {
+                        // C++ readPackedBitCount: 4-bit nibble count, then (nibbles*4)+4 bits payload
+                        ulong nibbleCount = 0;
+                        f.Serial(ref nibbleCount, 4);
+                        bits = (uint)((nibbleCount << 2) + 4);
+                    }
+                    else if (_type <= EPropType.I64)
+                    {
+                        bits = (uint)_type;
+                    }
+                    else
+                    {
+                        bits = (uint)(_type - 64);
+                    }
+
+                    f.Serial(ref recvd, (int)bits);
+                }
 
                 // if the DB update is older than last DB update, abort (but after the read!!)
                 if (gc < _lastChangeGc)
@@ -153,7 +183,7 @@ namespace Client.Database
                 _property = (long)recvd;
 
                 // if signed
-                if (!(_type == EPropType.TEXT || _type <= EPropType.I64))
+                if (isNull == 0 && !(_type == EPropType.TEXT || _type == EPropType.PACKED || _type <= EPropType.I64))
                 {
                     // extend bit sign
                     var mask = ((long)1 << (int)bits) - 1;
