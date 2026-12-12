@@ -1,7 +1,7 @@
 ﻿/// <summary>
 /// Modified 2026-12-12 by RCC/API agent (Winch Gate port maintenance):
 /// added MsgFile / DatabaseFile config entries (per-shard data file selection, core4 support)
-/// and the IsCore4 flag derived from them (gates WebIG thread and POSITION tick serialization).
+/// and the Core4 master switch (auto-selects core4 data files; gates WebIG thread and POSITION tick serialization).
 /// </summary>
 ///////////////////////////////////////////////////////////////////
 // This file contains modified code from 'Minecraft Console Client'
@@ -89,11 +89,14 @@ namespace Client.Config
         public static string DatabaseFile = "database.xml";
 
         /// <summary>
-        /// True when the configured data files are the core4 variants. Derived from the
-        /// MsgFile/DatabaseFile selection - core4 has no WebIG, so features like the
-        /// notification thread are switched off with it.
+        /// Master switch for a core4 shard: sets the core4 data files (unless explicitly overridden
+        /// by MsgFile/DatabaseFile), disables the WebIG notification thread, and switches POSITION
+        /// serialization to the core4 format (client tick prefix).
         /// </summary>
-        public static bool IsCore4 => MsgFile.Contains("core4") || DatabaseFile.Contains("core4");
+        public static bool Core4 = false;
+
+        private static bool _msgFileExplicit;
+        private static bool _databaseFileExplicit;
 
         /// <summary>True, if the original and NOT the translated chat messages should be displayed</summary>
         public static bool TranslateChat = true;
@@ -345,16 +348,31 @@ namespace Client.Config
                     UseDatabase = bool.Parse(argValue);
                     break;
 
+                case "core4":
+                    Core4 = bool.Parse(argValue);
+                    // auto-select the core4 data files unless explicitly configured
+                    if (Core4 && !_msgFileExplicit)
+                        MsgFile = "msg_core4.xml";
+                    if (Core4 && !_databaseFileExplicit)
+                        DatabaseFile = "database_core4.xml";
+                    return;
+
                 case "msgfile":
                     MsgFile = argValue;
+                    _msgFileExplicit = true;
                     break;
 
                 case "databasefile":
                     DatabaseFile = argValue;
+                    _databaseFileExplicit = true;
                     break;
 
                 case "decodevisualproperties":
                     DecodeVisualProperties = bool.Parse(argValue);
+                    break;
+
+                case "savesessiondata":
+                    SaveSessionData = bool.Parse(argValue);
                     break;
 
                 case "sendposition":

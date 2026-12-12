@@ -1,6 +1,6 @@
 ﻿/// <summary>
 /// Modified 2026-12-12 by RCC/API agent (Winch Gate port maintenance):
-/// WebIG notification thread only starts when not IsCore4 (core4 shards have no WebIG).
+/// WebIG notification thread only starts when not Core4 (core4 shards have no WebIG).
 /// </summary>
 ///////////////////////////////////////////////////////////////////
 // This file contains modified code from 'Ryzom - MMORPG Framework'
@@ -90,7 +90,7 @@ namespace Client.Interface
             _inventoryManager?.Init();
 
             // Start the WebIG Thread - TODO ADD PROXY (core4 shards have no WebIG)
-            if (!ClientConfig.IsCore4)
+            if (!ClientConfig.Core4)
                 WebigThread.StartThread(_client, _webTransfer);
 
             // Start the Browser Proxy

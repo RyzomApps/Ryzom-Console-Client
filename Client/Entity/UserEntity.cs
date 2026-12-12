@@ -1,6 +1,6 @@
 ﻿/// <summary>
 /// Modified 2026-12-12 by RCC/API agent (Winch Gate port maintenance):
-/// core4 POSITION serialization - client tick (u32) prepended when IsCore4.
+/// core4 POSITION serialization - client tick (u32) prepended when Core4.
 /// </summary>
 ///////////////////////////////////////////////////////////////////
 // This file contains modified code from 'Ryzom - MMORPG Framework'
@@ -258,7 +258,7 @@ namespace Client.Entity
             // Send Position & Orientation
             // Hack for CPositionMsg
             // core4 POSITION format is "u32 s32 s32 s32 f" - the client tick goes in front of the coordinates
-            if (Config.ClientConfig.IsCore4 && client.GetApiNetworkManager() is Network.NetworkManager networkManager)
+            if (Config.ClientConfig.Core4 && client.GetApiNetworkManager() is Network.NetworkManager networkManager)
             {
                 uint tick = networkManager.GetNetworkConnection().CurrentClientTick;
                 out2.Serial(ref tick);

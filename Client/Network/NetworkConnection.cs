@@ -1,6 +1,8 @@
 /// <summary>
 /// Modified 2026-12-12 by RCC/API agent (Winch Gate port maintenance):
-/// added public CurrentClientTick accessor (core4 POSITION serialization).
+/// added public CurrentClientTick accessor (core4 POSITION serialization);
+/// GetXmlSignature(): C++ signatureOfFile parity (strip stream classes for msg.xml,
+/// remove CR, MD5) so the client hash matches the deployed core4 msg.xml signature.
 /// </summary>
 ///////////////////////////////////////////////////////////////////
 // This file contains modified code from 'Ryzom - MMORPG Framework'
@@ -22,6 +24,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Threading;
@@ -402,9 +405,9 @@ namespace Client.Network
             _visualPropertyTreeRoot = new VisualPropertyNodeClient();
             _visualPropertyTreeRoot.BuildTree();
 
-            // get md5 hashes (files configurable per shard: atys-live defaults, core4 via MsgFile/DatabaseFile)
-            _msgXmlMD5 = Misc.GetFileMD5("data/" + ClientConfig.MsgFile); // atys-live: c9728a56c6852972e52b88a37b48fd8b
-            _databaseXmlMD5 = Misc.GetFileMD5("data/" + ClientConfig.DatabaseFile); // atys-live: 09a464f8f35fd70af3e363b69cef6950
+            // xml signatures per shard (atys-live defaults, core4 via MsgFile/DatabaseFile)
+            _msgXmlMD5 = GetXmlSignature("data/" + ClientConfig.MsgFile, true); // C++ parity: stream classes stripped
+            _databaseXmlMD5 = GetXmlSignature("data/" + ClientConfig.DatabaseFile, false);
         }
 
         /// <summary>
@@ -1376,8 +1379,8 @@ namespace Client.Network
                 _alreadyWarned = true;
                 _client.GetLogger().Warn("XML files invalid: msg.xml and database.xml files are invalid (server version signature is different).");
 
-                _client.GetLogger().Debug($"msg.xml client:{Misc.ByteArrToString(_msgXmlMD5)} server:{Misc.ByteArrToString(checkMsgXml)}");
-                _client.GetLogger().Debug($"database.xml client:{Misc.ByteArrToString(_databaseXmlMD5)} server:{Misc.ByteArrToString(checkDatabaseXml)}");
+                _client.GetLogger().Warn($"msg.xml client:{Misc.ByteArrToString(_msgXmlMD5)} server:{Misc.ByteArrToString(checkMsgXml)}");
+                _client.GetLogger().Warn($"database.xml client:{Misc.ByteArrToString(_databaseXmlMD5)} server:{Misc.ByteArrToString(checkDatabaseXml)}");
             }
 
             _msPerTick = ClientConfig.MsPerTick;
@@ -1759,6 +1762,106 @@ namespace Client.Network
             // TODO _PacketStamps.push_back(make_pair(_CurrentSendNumber, _UpdateTime));
 
             _currentSendNumber++;
+        }
+
+        /// <summary>
+        /// Signature of a msg/database xml file, C++ parity with signatureOfFile()
+        /// (ryzom/common/src/game_share/generic_xml_msg_mngr.cpp): strip stream class
+        /// declarations/comments and stream="..." attributes (msg only), then remove
+        /// carriage returns, then MD5 the bytes.
+        /// </summary>
+        internal static byte[] GetXmlSignature(string filename, bool removeStreamClasses)
+        {
+            var text = File.ReadAllBytes(filename);
+
+            if (removeStreamClasses)
+            {
+                var kept = new MemoryStream();
+                var pos = 0;
+                var inComment = false;
+                const string commentStart = "<!-- stream_class";
+                const string commentEnd = "-->";
+                const string declaration = "<stream_class";
+                const string attribute = " stream=\"";
+                while (pos < text.Length)
+                {
+                    var end = pos;
+                    while (end < text.Length && text[end] != (byte)'\n')
+                        end++;
+                    if (end < text.Length)
+                        end++;
+
+                    var first = pos;
+                    while (first < end && (text[first] == (byte)' ' || text[first] == (byte)'\t'))
+                        first++;
+
+                    var removeLine = inComment;
+                    if (!inComment)
+                    {
+                        if (Matches(text, first, end, commentStart) || Matches(text, first, end, declaration))
+                        {
+                            inComment = Matches(text, first, end, commentStart);
+                            removeLine = true;
+                        }
+                    }
+                    if (inComment)
+                    {
+                        for (var i = first; i + commentEnd.Length <= end; i++)
+                        {
+                            if (Matches(text, i, end, commentEnd))
+                            {
+                                inComment = false;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (!removeLine)
+                    {
+                        // copy the line without its stream attributes
+                        var i = pos;
+                        while (i < end)
+                        {
+                            if (Matches(text, i, end, attribute))
+                            {
+                                var close = i + attribute.Length;
+                                while (close < end && text[close] != (byte)'"' && text[close] != (byte)'\n')
+                                    close++;
+                                if (close < end && text[close] == (byte)'"')
+                                {
+                                    i = close + 1;
+                                    continue;
+                                }
+                            }
+                            kept.WriteByte(text[i]);
+                            i++;
+                        }
+                    }
+
+                    pos = end;
+                }
+                text = kept.ToArray();
+            }
+
+            // remove carriage returns
+            var cr = new byte[text.Length];
+            var n = 0;
+            for (var i = 0; i < text.Length; i++)
+                if (text[i] != (byte)'\r')
+                    cr[n++] = text[i];
+
+            using var md5 = System.Security.Cryptography.MD5.Create();
+            return md5.ComputeHash(cr, 0, n);
+        }
+
+        private static bool Matches(byte[] text, int at, int end, string what)
+        {
+            if (end - at < what.Length)
+                return false;
+            for (var i = 0; i < what.Length; i++)
+                if (text[at + i] != (byte)what[i])
+                    return false;
+            return true;
         }
 
         /// <summary>
