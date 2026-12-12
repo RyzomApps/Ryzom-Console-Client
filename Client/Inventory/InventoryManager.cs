@@ -1,4 +1,10 @@
-﻿///////////////////////////////////////////////////////////////////
+﻿/// <summary>
+/// Modified 2026-12-12 by RCC/API agent (Winch Gate port maintenance):
+/// animal pack init follows the actual PACK_ANIMAL count branch children (shard-specific
+/// count, cdb_branch.cpp expansion) instead of hardcoded PACK_ANIMAL{i} paths;
+/// core4 animal slot total (4) via ClientConfig.Core4.
+/// </summary>
+///////////////////////////////////////////////////////////////////
 // This file contains modified code from 'Ryzom - MMORPG Framework'
 // http://dev.ryzom.com/projects/ryzom/
 // which is released under GNU Affero General Public License.
@@ -7,6 +13,7 @@
 ///////////////////////////////////////////////////////////////////
 
 using API.Inventory;
+using Client.Config;
 using Client.Database;
 using Client.Sheet;
 using Client.Stream;
@@ -39,7 +46,9 @@ namespace Client.Inventory
         private const int MaxMektoubMount = 1;
         private const int MaxOtherPet = 3;
 
-        private const int MaxInventoryAnimal = (MaxPackAnimal + MaxMektoubMount + MaxOtherPet);
+        // core4: MAX_PACK_ANIMAL=3, MAX_MEKTOUB_MOUNT=1, MAX_OTHER_PET=0
+        // (game_share.h inventories core4 branch)
+        private static readonly int MaxInventoryAnimal = ClientConfig.Core4 ? (MaxPackAnimal + MaxMektoubMount) : (MaxPackAnimal + MaxMektoubMount + MaxOtherPet);
 
         // db path for the local inventory
         private const string Inventory = "INVENTORY";
@@ -140,11 +149,19 @@ namespace Client.Inventory
             InitItemArray($"{Inventory}:BAG", ref _serverBag, MaxBaginvEntries);
             InitItemArray($"{Inventory}:TEMP", ref _serverTempInv, MaxTempinvEntries);
 
-            // Init Animals
+            // Init Animals. C++ count-branch naming: 'PACK_ANIMAL' count="n" expands to
+            // children PACK_ANIMAL0..n-1 (cdb_branch.cpp). The count is shard specific
+            // (atys-live: 7, core4: 4), so follow the actual branch instead of the
+            // compile-time maximum.
+            var packAnimal = _client.GetDatabaseManager().GetServerBranch($"{Inventory}:PACK_ANIMAL");
             for (uint i = 0; i < MaxInventoryAnimal; i++)
             {
                 _serverPaInv[i] = new ItemImage[MaxAnimalinvEntries];
-                InitItemArray($"{Inventory}:PACK_ANIMAL{i}", ref _serverPaInv[i], MaxAnimalinvEntries);
+                if (packAnimal?.GetNode((ushort)i) is DatabaseNodeBranch animalBranch)
+                {
+                    InitItemArray(animalBranch, ref _serverPaInv[i], MaxAnimalinvEntries);
+                }
+                // fewer packs on this shard: slot list stays empty, no warning spam
             }
 
             // Drag'n'Drop is not implemented
@@ -157,8 +174,6 @@ namespace Client.Inventory
         /// </summary>
         private void InitItemArray(in string dbBranchName, ref ItemImage[] dest, uint numItems)
         {
-            Debug.Assert(dest != null);
-
             var branch = _client.GetDatabaseManager().GetServerBranch(dbBranchName);
 
             if (branch == null)
@@ -167,11 +182,21 @@ namespace Client.Inventory
                 return;
             }
 
+            InitItemArray(branch, ref dest, numItems);
+        }
+
+        /// <summary>
+        /// Init an array of items from a resolved db branch
+        /// </summary>
+        private void InitItemArray(DatabaseNodeBranch branch, ref ItemImage[] dest, uint numItems)
+        {
+            Debug.Assert(dest != null);
+
             for (uint k = 0; k < numItems; ++k)
             {
                 if (branch.GetNode((ushort)k) is not DatabaseNodeBranch itemBranch)
                 {
-                    _client.Log.Warn($"Can't retrieve item {k} of branch {dbBranchName}");
+                    _client.Log.Warn($"Can't retrieve item {k} of branch {branch._name}");
                 }
                 else
                 {
