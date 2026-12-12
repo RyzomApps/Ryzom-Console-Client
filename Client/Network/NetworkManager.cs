@@ -1,3 +1,8 @@
+/// <summary>
+/// Modified 2026-12-12 by RCC/API agent (Winch Gate port maintenance):
+/// GUILD:UPDATE_PLAYER_TITLE titles read as uint16 (C++ serialCont(vector&lt;uint16&gt;));
+/// DB_UPD_INV slot node access guards (explicit out-of-range exception instead of a blind cast).
+/// </summary>
 ///////////////////////////////////////////////////////////////////
 // This file contains modified code from 'Ryzom - MMORPG Framework'
 // http://dev.ryzom.com/projects/ryzom/
@@ -988,7 +993,8 @@ namespace Client.Network
 
             for (var i = 0; i < len; i++)
             {
-                byte value = 0;
+                // C++ parity: serialCont(vector<uint16>) - the reserved titles are 16-bit
+                var value = (ushort)0;
                 impulse.Serial(ref value);
                 vTitles.Add(value);
             }
@@ -1967,7 +1973,8 @@ namespace Client.Network
                             impulse.Serial(ref slotIndex, (int)templ.SlotBitSize);
 
                             // Access the database leaf
-                            var slotNode = (DatabaseNodeBranch)inventoryNode.GetNode((ushort)slotIndex);
+                            var slotNode = (DatabaseNodeBranch)inventoryNode.GetNode((ushort)slotIndex)
+                                ?? throw new Exception($"slot {slotIndex} out of range in {invBranchStr}");
                             var leafNode = (DatabaseNodeLeaf)(slotNode.Find(Inventories.InfoVersionStr));
 
                             if (leafNode == null)
@@ -2000,7 +2007,8 @@ namespace Client.Network
                                 itemSlot.SerialAll(impulse, templ);
 
                                 // Apply all properties to database
-                                var slotNode = (DatabaseNodeBranch)inventoryNode.GetNode((ushort)itemSlot.GetSlotIndex());
+                                var slotNode = (DatabaseNodeBranch)inventoryNode.GetNode((ushort)itemSlot.GetSlotIndex())
+                                    ?? throw new Exception($"slot {itemSlot.GetSlotIndex()} out of range in {invBranchStr}");
                                 for (uint i = 0; i != (uint)Inventories.ItemPropId.NbItemPropId; ++i)
                                 {
                                     var leafNode = (DatabaseNodeLeaf)(slotNode.Find(ItemSlot.ItemPropStr[i]));
@@ -2024,7 +2032,8 @@ namespace Client.Network
                                     //nldebug( "Inv %s Prop %u %s", CInventoryCategoryTemplate::InventoryStr[invId], itemSlot.getSlotIndex(), INVENTORIES::CItemSlot::ItemPropStr[itemSlot.getOneProp().ItemPropId] );
 
                                     // Apply property to database
-                                    var slotNode = (DatabaseNodeBranch)inventoryNode.GetNode((ushort)itemSlot.GetSlotIndex());
+                                    var slotNode = (DatabaseNodeBranch)inventoryNode.GetNode((ushort)itemSlot.GetSlotIndex())
+                                        ?? throw new Exception($"slot {itemSlot.GetSlotIndex()} out of range in {invBranchStr}");
                                     var leafNode = (DatabaseNodeLeaf)(slotNode.Find(ItemSlot.ItemPropStr[(int)itemSlot.GetOneProp().ItemPropId]));
                                     if (leafNode == null)
                                     {
@@ -2041,7 +2050,8 @@ namespace Client.Network
                                     //nldebug( "Inv %s Reset %u", CInventoryCategoryTemplate::InventoryStr[invId], slotIndex );
 
                                     // Reset all properties in database
-                                    var slotNode = (DatabaseNodeBranch)inventoryNode.GetNode((ushort)slotIndex);
+                                    var slotNode = (DatabaseNodeBranch)inventoryNode.GetNode((ushort)slotIndex)
+                                        ?? throw new Exception($"slot {slotIndex} out of range in {invBranchStr}");
                                     for (uint i = 0; i != (uint)Inventories.ItemPropId.NbItemPropId; ++i)
                                     {
                                         // Instead of clearing all leaves (by index), we must find and clear only the
