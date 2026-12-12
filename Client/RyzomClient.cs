@@ -339,7 +339,9 @@ namespace Client
             if (!Directory.Exists("plugins"))
                 Directory.CreateDirectory("plugins");
 
-            // copy msg.xml from resources
+            // copy msg.xml from resources (embedded files are the atys-live standard; alternate
+            // shard files like data/msg_core4.xml must be provided by the operator — see config
+            // entries MsgFile/DatabaseFile)
             if (!File.Exists("./data/msg.xml"))
                 ResourceHelper.WriteResourceToFile("msg", "./data/msg.xml");
 
@@ -390,6 +392,12 @@ namespace Client
             Log = ClientConfig.DiscordWebhook.Trim() != "" ? new DiscordLogger(ClientConfig.DiscordWebhook) : new FilteredLogger();
 
             Log.DebugEnabled = ClientConfig.DebugEnabled;
+
+            // configured shard data files must exist (only the atys-live defaults are embedded)
+            if (ClientConfig.MsgFile != "msg.xml" && !File.Exists("./data/" + ClientConfig.MsgFile))
+                Log.Warn($"Configured MsgFile './data/{ClientConfig.MsgFile}' not found — message parsing and the server signature check will fail.");
+            if (ClientConfig.DatabaseFile != "database.xml" && !File.Exists("./data/" + ClientConfig.DatabaseFile))
+                Log.Warn($"Configured DatabaseFile './data/{ClientConfig.DatabaseFile}' not found — database handling and the server signature check will fail.");
 
             Log.Debug("StartConsoleClient()");
 
@@ -983,7 +991,7 @@ namespace Client
             if (_databaseManager != null)
             {
                 Log.Info("Initializing XML Database ...");
-                _databaseManager.Init(@"data/database.xml", null);
+                _databaseManager.Init(@"data/" + ClientConfig.DatabaseFile, null);
 
                 var textId = new TextId("SERVER");
 

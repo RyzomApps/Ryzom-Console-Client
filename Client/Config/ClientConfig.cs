@@ -1,4 +1,8 @@
-﻿///////////////////////////////////////////////////////////////////
+﻿/// <summary>
+/// Modified 2026-12-12 by RCC/API agent (Winch Gate port maintenance):
+/// added MsgFile / DatabaseFile config entries (per-shard data file selection, core4 support).
+/// </summary>
+///////////////////////////////////////////////////////////////////
 // This file contains modified code from 'Minecraft Console Client'
 // https://github.com/ORelio/Minecraft-Console-Client
 // which is released under CDDL-1.0 License
@@ -70,6 +74,18 @@ namespace Client.Config
 
         /// <summary>Read the inventory from the stream.</summary>
         public static bool UseInventory = true; // enabled by default; bag entries build lazily from the DB (works without sheets)
+
+        /// <summary>
+        /// Name of the generic message header file in 'data/'. Default 'msg.xml' (atys-live).
+        /// For a core4 shard set 'msg_core4.xml'. The file's MD5 is part of the connection signature.
+        /// </summary>
+        public static string MsgFile = "msg.xml";
+
+        /// <summary>
+        /// Name of the database structure file in 'data/'. Default 'database.xml' (atys-live).
+        /// For a core4 shard set 'database_core4.xml'. The file's MD5 is part of the connection signature.
+        /// </summary>
+        public static string DatabaseFile = "database.xml";
 
         /// <summary>True, if the original and NOT the translated chat messages should be displayed</summary>
         public static bool TranslateChat = true;
@@ -319,6 +335,14 @@ namespace Client.Config
 
                 case "usedatabase":
                     UseDatabase = bool.Parse(argValue);
+                    break;
+
+                case "msgfile":
+                    MsgFile = argValue;
+                    break;
+
+                case "databasefile":
+                    DatabaseFile = argValue;
                     break;
 
                 case "decodevisualproperties":

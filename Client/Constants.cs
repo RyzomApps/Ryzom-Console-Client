@@ -1,4 +1,11 @@
-﻿namespace Client
+﻿/// <summary>
+/// Modified 2026-12-12 by RCC/API agent (Winch Gate port maintenance):
+/// MsgXmlPath is now configurable via ClientConfig.MsgFile.
+/// </summary>
+
+using Client.Config;
+
+namespace Client
 {
     public static class Constants
     {
@@ -44,8 +51,9 @@
 
         /// <summary>
         /// Path to the file for the generic message header manager
+        /// (file name configurable per shard: atys-live 'msg.xml', core4 'msg_core4.xml')
         /// </summary>
-        public const string MsgXmlPath = "./data/msg.xml";
+        public static string MsgXmlPath => "./data/" + ClientConfig.MsgFile;
 
         /// <summary>
         /// Path to the leveldesign.bnp@sheet_id.bin file
