@@ -379,7 +379,7 @@ namespace Client.Database
             }
 
             // mark parent branchs
-            _parent?.OnLeafChanged(_name);
+            _parent?.OnLeafChanged(this);
         }
     }
 }

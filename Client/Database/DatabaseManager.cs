@@ -189,10 +189,13 @@ namespace Client.Database
 
         /// <summary>
         /// Notifies the observers whose observed branches were updated.
+        /// C++ original: branchObservingHandler.flushObserverCalls();
+        /// Branch subscriptions are batched here; leaf subscriptions already fired
+        /// synchronously in the leaf observers.
         /// </summary>
         internal void FlushObserverCalls()
         {
-            // TODO FlushObserverCalls: branchObservingHandler.flushObserverCalls();
+            _branchObservingHandler.FlushObserverCalls();
         }
 
         /// <summary>
@@ -312,14 +315,20 @@ namespace Client.Database
         }
 
         /// <summary>
-        /// Observer that forwards leaf changes to a plugin callback. Every callback
-        /// invocation is wrapped: a plugin callback bug must never propagate into the
-        /// network loop (NotifyObservers runs inside ReadDelta on the main thread).
+        /// Observer that forwards leaf changes to a plugin callback.
+        /// Leaf subscriptions are leaf observers: Update(leaf) fires synchronously on the
+        /// change, like property observers in the original client.
+        /// Branch subscriptions are branch observer handles: Update(ownerBranch) is called
+        /// in batch by FlushObserverCalls() at the client flush points; the callback then
+        /// fires once per changed leaf.
+        /// Every callback invocation is wrapped: a plugin callback bug must never propagate
+        /// into the network loop or a flush round.
         /// </summary>
         private sealed class SubscriptionObserver : IPropertyObserver
         {
             private readonly Action<string, long> _onChange;
             private readonly ILogger _log;
+            private DatabaseNodeBranch.IBranchObserverHandle _handle;
 
             public SubscriptionObserver(Action<string, long> onChange, ILogger log)
             {
@@ -327,11 +336,32 @@ namespace Client.Database
                 _log = log;
             }
 
+            public DatabaseNodeBranch.IBranchObserverHandle Handle
+            {
+                get => _handle;
+                set => _handle = value;
+            }
+
             public override void Update(DatabaseNode node)
             {
-                if (node is not DatabaseNodeLeaf leaf)
-                    return;
+                switch (node)
+                {
+                    case DatabaseNodeLeaf leaf:
+                        Invoke(leaf);
+                        break;
 
+                    case DatabaseNodeBranch:
+                        if (_handle == null)
+                            break;
+
+                        foreach (var leaf in _handle.TakeChangedLeaves())
+                            Invoke(leaf);
+                        break;
+                }
+            }
+
+            private void Invoke(DatabaseNodeLeaf leaf)
+            {
                 try
                 {
                     _onChange(leaf.GetFullName(), leaf.GetValue64());
@@ -344,6 +374,7 @@ namespace Client.Database
         }
 
         private readonly Dictionary<string, SubscriptionObserver> _subscriptions = new();
+        private readonly DatabaseBranchObservingHandler _branchObservingHandler = new();
 
         /// <inheritdoc />
         public bool Subscribe(string path, Action<string, long> onChange)
@@ -355,14 +386,28 @@ namespace Client.Database
             if (_subscriptions.ContainsKey(normalized))
                 return false;
 
-            // v1 resolves against nodes present now (branch subscriptions cover their
-            // current leaves; later-created nodes need a re-subscribe)
-            if (FindServerNode(normalized) == null)
+            // v1 resolves against nodes present now (branch subscriptions cover the subtree
+            // through the parent-chain marking; nodes created later are picked up automatically
+            // since handles live on the branch, but a cleared/rebuilt subscription branch needs
+            // a re-subscribe)
+            var node = FindServerNode(normalized);
+            if (node == null)
                 return false;
 
             var observer = new SubscriptionObserver(onChange, _client.GetLogger());
-            if (!_serverDatabase.AddObserver(observer, new TextId(normalized)))
+
+            if (node is DatabaseNodeBranch branch)
+            {
+                // deferred branch observer, C++ addBranchObserver mechanism
+                var handle = _branchObservingHandler.CreateHandle(observer, branch, null);
+                observer.Handle = handle;
+                branch.AddBranchObserver(handle);
+            }
+            else if (!_serverDatabase.AddObserver(observer, new TextId(normalized)))
+            {
+                // direct leaf observer, synchronous
                 return false;
+            }
 
             _subscriptions[normalized] = observer;
             return true;
@@ -379,7 +424,16 @@ namespace Client.Database
                 return false;
 
             // best effort: nodes may have been pruned or re-synced since Subscribe
-            FindServerNode(normalized)?.RemoveObserver(observer, new TextId(normalized));
+            switch (FindServerNode(normalized))
+            {
+                case DatabaseNodeBranch branch:
+                    branch.RemoveBranchObserver(observer);
+                    break;
+                case DatabaseNodeLeaf leaf:
+                    leaf.RemoveObserver(observer, new TextId(normalized));
+                    break;
+            }
+
             observer.Dispose();
             return true;
         }

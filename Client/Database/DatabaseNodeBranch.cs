@@ -601,22 +601,120 @@ namespace Client.Database
         }
 
         /// <summary>
-        /// mark this branch and parent branch as 'modified'. This is usually called by sub-leaves
+        /// Observer for branch observer flush events (C++ ICDBDBBranchObserverHandle).
         /// </summary>
-        public void OnLeafChanged(string leafName)
+        public interface IBranchObserverHandle
         {
-            //for (TObserverHandleList.iterator itr = observerHandles.begin(); itr != observerHandles.end(); ++itr)
-            //{
-            //    if (itr.observesLeaf(*leafName))
-            //    {
-            //        itr.addToFlushableList();
-            //    }
-            //}
+            IPropertyObserver Observer();
+            DatabaseNodeBranch Owner();
+            bool ObservesLeaf(string leafName);
+            void LeafMarked(DatabaseNodeLeaf leaf);
+            IReadOnlyCollection<DatabaseNodeLeaf> TakeChangedLeaves();
+            bool InList(int list);
+            void AddToFlushableList();
+            void RemoveFromFlushableList();
+            void RemoveFromFlushableList(int list);
+        }
+
+        private readonly List<IBranchObserverHandle> _observerHandles = new();
+
+        /// <summary>
+        /// mark this branch and parent branch as 'modified'. This is usually called by sub-leaves.
+        /// Matching branch observer handles are marked for the next flush (C++ onLeafChanged).
+        /// </summary>
+        public void OnLeafChanged(DatabaseNodeLeaf leaf)
+        {
+            for (var i = 0; i < _observerHandles.Count; ++i)
+            {
+                var handle = _observerHandles[i];
+                if (handle.ObservesLeaf(leaf.GetName()))
+                {
+                    handle.LeafMarked(leaf);
+                    handle.AddToFlushableList();
+                }
+            }
 
             if (_parent != null)
             {
-                _parent.OnLeafChanged(leafName);
+                _parent.OnLeafChanged(leaf);
             }
+        }
+
+        /// <summary>
+        /// Adds a branch observer handle to this branch. The handle watches any change of any
+        /// leaf in this branch's subtree (optionally filtered by leaf name), because leaf
+        /// changes walk up the parent chain and check each branch's handles.
+        /// </summary>
+        public void AddBranchObserver(IBranchObserverHandle handle)
+        {
+            if (_observerHandles.Contains(handle))
+                return;
+
+            _observerHandles.Add(handle);
+        }
+
+        /// <summary>
+        /// Easy version: resolves ':'-separated dbPathFromThisNode (empty = this branch) and
+        /// attaches the handle to the resolved branch.
+        /// </summary>
+        public bool AddBranchObserver(IBranchObserverHandle handle, string dbPathFromThisNode, IReadOnlyList<string> positiveLeafNameFilter = null)
+        {
+            DatabaseNodeBranch branchNode;
+
+            if (string.IsNullOrEmpty(dbPathFromThisNode))
+            {
+                branchNode = this;
+            }
+            else
+            {
+                branchNode = GetNode(new TextId(dbPathFromThisNode), false) as DatabaseNodeBranch;
+                if (branchNode == null)
+                {
+                    RyzomClient.GetInstance().GetLogger().Warn($"<CDBNodeBranch::addBranchObserver> {GetName()}:{dbPathFromThisNode} branch missing in DB");
+                    return false;
+                }
+            }
+
+            branchNode.AddBranchObserver(handle);
+            return true;
+        }
+
+        /// <summary>
+        /// Removes all handles of the given observer from this branch.
+        /// </summary>
+        public bool RemoveBranchObserver(IPropertyObserver observer)
+        {
+            var found = false;
+
+            for (var i = _observerHandles.Count - 1; i >= 0; --i)
+            {
+                if (_observerHandles[i].Observer() == observer)
+                {
+                    _observerHandles[i].RemoveFromFlushableList();
+                    _observerHandles.RemoveAt(i);
+                    found = true;
+                }
+            }
+
+            return found;
+        }
+
+        /// <summary>
+        /// Easy version: resolves the branch path and removes the observer's handles from it.
+        /// </summary>
+        public bool RemoveBranchObserver(string dbPathFromThisNode, IPropertyObserver observer)
+        {
+            var branchNode = string.IsNullOrEmpty(dbPathFromThisNode)
+                ? this
+                : GetNode(new TextId(dbPathFromThisNode), false) as DatabaseNodeBranch;
+
+            if (branchNode == null)
+            {
+                RyzomClient.GetInstance().GetLogger().Warn($"<CDBNodeBranch::removeBranchObserver> {GetName()}:{dbPathFromThisNode} branch missing in DB");
+                return false;
+            }
+
+            return branchNode.RemoveBranchObserver(observer);
         }
     }
 }
