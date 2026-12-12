@@ -1,7 +1,9 @@
 /// <summary>
 /// Modified 2026-12-12 by RCC/API agent (Winch Gate port maintenance):
 /// GUILD:UPDATE_PLAYER_TITLE titles read as uint16 (C++ serialCont(vector&lt;uint16&gt;));
-/// DB_UPD_INV slot node access guards (explicit out-of-range exception instead of a blind cast).
+/// DB_UPD_INV slot node access guards (explicit out-of-range exception instead of a blind cast);
+/// core4-only message callbacks (MAP_FOG, MAP_MARKS, TARGET_WEAKNESS, TEAM:ONLINE_INIT,
+/// BUILDER, ACHIEVEMENTS, TELEPORTER) with public accessors on the manager.
 /// </summary>
 ///////////////////////////////////////////////////////////////////
 // This file contains modified code from 'Ryzom - MMORPG Framework'
@@ -457,7 +459,24 @@ namespace Client.Network
             _messageHeaderManager.SetCallback("NPC_ICON:SVR_EVENT_MIS_AVL", ImpulseServerEventForMissionAvailability);
             _messageHeaderManager.SetCallback("NPC_ICON:SET_TIMER", ImpulseSetNpcIconTimer);
 
-            _messageHeaderManager.SetCallback("STRING:CHAT_SHARE_RESULT", ImpulseChatShareResult);
+            // STRING:CHAT_SHARE_RESULT exists only in atys-generation trees; on core4 the node
+            // is absent and the registration would warn on every start.
+            if (!ClientConfig.Core4)
+                _messageHeaderManager.SetCallback("STRING:CHAT_SHARE_RESULT", ImpulseChatShareResult);
+
+            // core4 (ClassicPlus) tree additions; registered in core4 mode only so atys-live
+            // does not warn about unknown messages. Formats per the deployed msg.xml comments.
+            if (ClientConfig.Core4)
+            {
+                _messageHeaderManager.SetCallback("MAP_FOG:INIT", ImpulseMapFogInit);
+                _messageHeaderManager.SetCallback("MAP_FOG:ADD", ImpulseMapFogAdd);
+                _messageHeaderManager.SetCallback("MAP_MARKS:SET", ImpulseMapMarksSet);
+                _messageHeaderManager.SetCallback("TARGET_WEAKNESS:SET", ImpulseTargetWeaknessSet);
+                _messageHeaderManager.SetCallback("TEAM:ONLINE_INIT", ImpulseTeamOnlineInit);
+                _messageHeaderManager.SetCallback("BUILDER:STATE", ImpulseBuilderState);
+                _messageHeaderManager.SetCallback("ACHIEVEMENTS:LIST", ImpulseCore4NotImplemented);
+                _messageHeaderManager.SetCallback("TELEPORTER:LIST", ImpulseCore4NotImplemented);
+            }
         }
 
         private void ImpulseSetNpcIconTimer(BitMemoryStream impulse)
@@ -1587,6 +1606,205 @@ namespace Client.Network
             // The sending command has no callback here; surface the refusal.
             if (!result.Accepted)
                 Console.WriteLine($"CHAT_SHARE_RESULT: request {result.RequestId} rejected.");
+        }
+
+        //
+        // core4 (ClassicPlus) message group: map fog, map marks, target weaknesses,
+        // team online list, builder state, achievements/teleporter lists.
+        // Wire formats from the deployed core4 msg.xml element comments.
+        //
+
+        /// <summary>MAP_FOG chunk key -> 4-bit exploration state</summary>
+        private readonly Dictionary<uint, byte> _mapFogChunks = new();
+        public IReadOnlyDictionary<uint, byte> MapFogChunks => _mapFogChunks;
+
+        /// <summary>MAP_MARKS entries: type (0 apartment, 1 guild hall), x/y in mm, region name id</summary>
+        private readonly List<MapMarkInfo> _mapMarks = new();
+        public IReadOnlyList<MapMarkInfo> MapMarks => _mapMarks;
+
+        public class MapMarkInfo
+        {
+            public byte Type;
+            public int X;
+            public int Y;
+            public string Region;
+        }
+
+        /// <summary>last TARGET_WEAKNESS: target entity id and damage percentages by damage type</summary>
+        private uint _targetWeaknessId;
+        private byte[] _targetWeaknessPercentages = Array.Empty<byte>();
+        public uint TargetWeaknessId => _targetWeaknessId;
+        public IReadOnlyList<byte> TargetWeaknessPercentages => _targetWeaknessPercentages;
+
+        /// <summary>TEAM:ONLINE_INIT: online player names and their region place name ids (parallel lists)</summary>
+        private List<string> _onlinePlayerNames = new();
+        private List<string> _onlinePlayerRegions = new();
+        public IReadOnlyList<string> OnlinePlayerNames => _onlinePlayerNames;
+        public IReadOnlyList<string> OnlinePlayerRegions => _onlinePlayerRegions;
+
+        private static List<uint> ReadContU32(BitMemoryStream f)
+        {
+            var count = 0;
+            f.Serial(ref count);
+            var list = new List<uint>(count);
+            for (var i = 0; i < count; i++)
+            {
+                uint v = 0;
+                f.Serial(ref v);
+                list.Add(v);
+            }
+            return list;
+        }
+
+        private static List<byte> ReadContU8(BitMemoryStream f)
+        {
+            var count = 0;
+            f.Serial(ref count);
+            var list = new List<byte>(count);
+            for (var i = 0; i < count; i++)
+            {
+                byte v = 0;
+                f.Serial(ref v);
+                list.Add(v);
+            }
+            return list;
+        }
+
+        /// <summary>MAP_FOG:INIT - vector<uint32> chunk keys, then vector<uint64> bit words (4 bits per chunk)</summary>
+        private void ImpulseMapFogInit(BitMemoryStream impulse)
+        {
+            var keys = ReadContU32(impulse);
+            var words = new List<ulong>();
+            if (impulse.Pos < impulse.Length)
+            {
+                var count = 0;
+                impulse.Serial(ref count);
+                for (var i = 0; i < count; i++)
+                {
+                    ulong w = 0;
+                    impulse.Serial(ref w, 64);
+                    words.Add(w);
+                }
+            }
+
+            for (var i = 0; i < keys.Count; i++)
+            {
+                byte state = 0xF;
+                var wordIndex = i / 16;
+                if (wordIndex < words.Count)
+                    state = (byte)((words[wordIndex] >> ((i % 16) * 4)) & 0xF);
+                _mapFogChunks[keys[i]] = state;
+            }
+
+            _client.GetLogger().Info($"MAP_FOG:INIT {keys.Count} chunks ({_mapFogChunks.Count} total)");
+        }
+
+        /// <summary>MAP_FOG:ADD - chunks just explored (whole chunks), keys with optional trailing bit words</summary>
+        private void ImpulseMapFogAdd(BitMemoryStream impulse)
+        {
+            var keys = ReadContU32(impulse);
+            var states = new List<byte>();
+            if (impulse.Pos < impulse.Length)
+            {
+                // trailing vector<uint64> bit words, 4 bits per key
+                var count = 0;
+                impulse.Serial(ref count);
+                var words = new List<ulong>(count);
+                for (var i = 0; i < count; i++)
+                {
+                    ulong w = 0;
+                    impulse.Serial(ref w, 64);
+                    words.Add(w);
+                }
+                for (var i = 0; i < keys.Count; i++)
+                {
+                    var wordIndex = i / 16;
+                    states.Add(wordIndex < words.Count ? (byte)((words[wordIndex] >> ((i % 16) * 4)) & 0xF) : (byte)0xF);
+                }
+            }
+
+            for (var i = 0; i < keys.Count; i++)
+                _mapFogChunks[keys[i]] = states.Count > 0 ? states[i] : (byte)0xF;
+        }
+
+        /// <summary>MAP_MARKS:SET - vector<uint8> types, vector<sint32> x(mm), vector<sint32> y(mm), vector<string> region ids</summary>
+        private void ImpulseMapMarksSet(BitMemoryStream impulse)
+        {
+            var types = ReadContU8(impulse);
+            var xs = ReadContU32(impulse);
+            var ys = ReadContU32(impulse);
+            var count = 0;
+            impulse.Serial(ref count);
+            var regions = new List<string>(count);
+            for (var i = 0; i < count; i++)
+            {
+                var region = string.Empty;
+                impulse.Serial(ref region, false);
+                regions.Add(region);
+            }
+
+            _mapMarks.Clear();
+            for (var i = 0; i < types.Count; i++)
+            {
+                _mapMarks.Add(new MapMarkInfo
+                {
+                    Type = types[i],
+                    X = i < xs.Count ? (int)xs[i] : 0,
+                    Y = i < ys.Count ? (int)ys[i] : 0,
+                    Region = i < regions.Count ? regions[i] : string.Empty,
+                });
+            }
+
+            _client.GetLogger().Info($"MAP_MARKS:SET {_mapMarks.Count} marks");
+        }
+
+        /// <summary>TARGET_WEAKNESS:SET - uint32 target entity id, vector<uint8> damage percentages</summary>
+        private void ImpulseTargetWeaknessSet(BitMemoryStream impulse)
+        {
+            impulse.Serial(ref _targetWeaknessId);
+            _targetWeaknessPercentages = ReadContU8(impulse).ToArray();
+        }
+
+        /// <summary>TEAM:ONLINE_INIT - vector<ucstring> names, then vector<string> region place name ids</summary>
+        private void ImpulseTeamOnlineInit(BitMemoryStream impulse)
+        {
+            var count = 0;
+            impulse.Serial(ref count);
+            var names = new List<string>(count);
+            for (var i = 0; i < count; i++)
+            {
+                var name = string.Empty;
+                impulse.Serial(ref name, true); // ucstring
+                names.Add(name);
+            }
+
+            count = 0;
+            impulse.Serial(ref count);
+            var regions = new List<string>(count);
+            for (var i = 0; i < count; i++)
+            {
+                var region = string.Empty;
+                impulse.Serial(ref region, false); // std::string
+                regions.Add(region);
+            }
+
+            _onlinePlayerNames = names;
+            _onlinePlayerRegions = regions;
+            _client.GetLogger().Info($"TEAM:ONLINE_INIT {names.Count} online players");
+        }
+
+        /// <summary>BUILDER:STATE - one UTF-8 string (builder tool lines); logged only</summary>
+        private void ImpulseBuilderState(BitMemoryStream impulse)
+        {
+            var state = string.Empty;
+            impulse.Serial(ref state, false);
+            _client.GetLogger().Info($"BUILDER:STATE {state.Length} chars");
+        }
+
+        /// <summary>ACHIEVEMENTS:LIST / TELEPORTER:LIST - received but not used by a console client</summary>
+        private void ImpulseCore4NotImplemented(BitMemoryStream impulse)
+        {
+            _client.GetLogger().Info($"Impulse on {MethodBase.GetCurrentMethod()?.Name} (payload skipped)");
         }
 
         private void ImpulseDynStringInChatGroup(BitMemoryStream impulse)
