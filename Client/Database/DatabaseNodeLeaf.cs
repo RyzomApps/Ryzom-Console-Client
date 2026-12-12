@@ -1,4 +1,10 @@
-﻿///////////////////////////////////////////////////////////////////
+﻿/// <summary>
+/// Modified 2026-12-12 by RCC/API agent (Winch Gate port maintenance):
+/// - observer notification iterates a snapshot (C++ notifyObservers copies its list),
+///   so a callback may (un)subscribe during dispatch without corrupting the list;
+/// - GetNode implementations aligned with the C++ original (cdb_leaf.cpp).
+/// </summary>
+///////////////////////////////////////////////////////////////////
 // This file contains modified code from 'Ryzom - MMORPG Framework'
 // http://dev.ryzom.com/projects/ryzom/
 // which is released under GNU Affero General Public License.
@@ -222,7 +228,9 @@ namespace Client.Database
         /// <inheritdoc />
         internal override DatabaseNode GetNode(ushort idx)
         {
-            throw new NotImplementedException();
+            // C++ CCDBNodeLeaf::getNode(idx) ignores the index: a leaf has no children
+            // and answers with itself
+            return this;
         }
 
         /// <inheritdoc />
@@ -250,7 +258,10 @@ namespace Client.Database
         /// <inheritdoc />
         internal override DatabaseNode GetNode(TextId id, bool bCreate = true)
         {
-            throw new NotImplementedException();
+            // C++ CCDBNodeLeaf::getNode(id), adapted for the destructive TextId.ReadNext:
+            // the parent branch already consumed this leaf's name segment, so the leaf
+            // matches only a fully consumed id. A leaf can never create descendants.
+            return id.GetCurrentIndex() == id.Size() ? this : null;
         }
 
         /// <inheritdoc />

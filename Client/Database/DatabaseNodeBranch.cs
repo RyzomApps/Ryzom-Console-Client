@@ -174,7 +174,7 @@ namespace Client.Database
             // Property not found.
             if (pNode == null)
             {
-                // TODO: nlwarning(" Property %s not found", id.toString().c_str());
+                RyzomClient.GetInstance()?.GetLogger()?.Warn($"<CDBNodeBranch::addObserver> Property {id} not found in DB");
                 return false;
             }
 
