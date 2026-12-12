@@ -9,6 +9,7 @@
 using API.Database;
 using Client.Stream;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Xml;
 
@@ -215,6 +216,97 @@ namespace Client.Database
         {
             //_database.ResetNode(gc, BankHandler.GetUidForBank(bank));
             _serverDatabase.ResetNode(gc, _bankHandler.GetUidForBank(bank));
+        }
+
+        /// <summary>
+        /// Resolve ':'-separated path segments against the server database root.
+        /// A leading SERVER: segment is accepted and stripped.
+        /// </summary>
+        private DatabaseNode FindServerNode(string path)
+        {
+            if (string.IsNullOrEmpty(path))
+                return null;
+
+            var segments = path.Split(':');
+            var start = 0;
+            if (segments.Length > 1 && segments[0] == "SERVER")
+                start = 1;
+
+            var branch = _serverDatabase;
+            DatabaseNode node = null;
+            for (var i = start; i < segments.Length; ++i)
+            {
+                node = branch.Find(segments[i]);
+                if (node == null)
+                    return null;
+
+                branch = node as DatabaseNodeBranch;
+                if (branch == null)
+                    break; // leaf reached, remaining segments (if any) resolve to nothing
+            }
+
+            return node;
+        }
+
+        /// <summary>
+        /// Canonical form of a resolved path: segments joined by ':' without a SERVER: prefix.
+        /// </summary>
+        private static string CanonicalPath(string path)
+        {
+            var segments = path.Split(':');
+            var start = segments.Length > 1 && segments[0] == "SERVER" ? 1 : 0;
+            return string.Join(":", segments, start, segments.Length - start);
+        }
+
+        /// <inheritdoc />
+        public bool TryGetNode(string path, out DbNodeInfo node)
+        {
+            node = null;
+
+            var resolved = FindServerNode(path);
+            switch (resolved)
+            {
+                case DatabaseNodeLeaf leaf:
+                    node = new DbNodeInfo(CanonicalPath(path), leaf.GetValue64(), true);
+                    return true;
+                case DatabaseNodeBranch branch:
+                    node = new DbNodeInfo(CanonicalPath(path), (int)branch.NodeCount());
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        /// <inheritdoc />
+        public IReadOnlyList<string> GetNodeNames(string path, int offset = 0, int max = -1)
+        {
+            if (FindServerNode(path) is not DatabaseNodeBranch branch)
+                return Array.Empty<string>();
+
+            var count = branch.NodeCount();
+            var names = new List<string>((int)count);
+            for (uint i = 0; i < count; ++i)
+            {
+                var child = branch.GetNode((ushort)i);
+                if (child != null)
+                    names.Add(child.GetName());
+            }
+
+            names.Sort(string.CompareOrdinal);
+
+            if (offset < 0)
+                offset = 0;
+            if (offset >= names.Count)
+                return Array.Empty<string>();
+
+            var take = max < 0 ? names.Count - offset : Math.Min(max, names.Count - offset);
+            return names.GetRange(offset, take);
+        }
+
+        /// <inheritdoc />
+        public long ReadLeaf(string path, long fallback = 0)
+        {
+            return TryGetNode(path, out var node) && node.Kind == DbNodeKind.Leaf ? node.Value64 : fallback;
         }
 
         /// <inheritdoc />

@@ -174,6 +174,56 @@ namespace Client
         /// <inheritdoc />
         public bool IsInGame() => _networkConnection.ConnectionState == ConnectionState.Connected;
 
+        /// <inheritdoc />
+        public API.Client.ApiConnectionState GetConnectionState()
+        {
+            return _networkConnection.ConnectionState switch
+            {
+                ConnectionState.NotInitialized => API.Client.ApiConnectionState.NotInitialized,
+                ConnectionState.NotConnected => API.Client.ApiConnectionState.NotConnected,
+                ConnectionState.Authenticate => API.Client.ApiConnectionState.Authenticate,
+                ConnectionState.Login => API.Client.ApiConnectionState.Login,
+                ConnectionState.Synchronize => API.Client.ApiConnectionState.Synchronize,
+                ConnectionState.Connected => API.Client.ApiConnectionState.Connected,
+                ConnectionState.Probe => API.Client.ApiConnectionState.Probe,
+                ConnectionState.Stalled => API.Client.ApiConnectionState.Stalled,
+                ConnectionState.Disconnect => API.Client.ApiConnectionState.Disconnect,
+                ConnectionState.Quit => API.Client.ApiConnectionState.Quit,
+                _ => API.Client.ApiConnectionState.NotInitialized
+            };
+        }
+
+        /// <inheritdoc />
+        public bool IsConnected() => _networkConnection.ConnectionState == ConnectionState.Connected;
+
+        /// <inheritdoc />
+        public IReadOnlyList<string> GetStartupArguments()
+        {
+            return new List<string>(Program.Startupargs ?? Array.Empty<string>());
+        }
+
+        /// <inheritdoc />
+        public bool IsPositionPushEnabled() => ClientConfig.SendPosition;
+
+        /// <inheritdoc />
+        public int GetChatQueueDepth()
+        {
+            lock (_chatQueue)
+            {
+                return _chatQueue.Count;
+            }
+        }
+
+        /// <inheritdoc />
+        public TimeSpan GetChatThrottleRemaining()
+        {
+            lock (_chatQueue)
+            {
+                var remaining = _nextMessageSendTime - DateTime.Now;
+                return remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero;
+            }
+        }
+
         public NetworkManager GetNetworkManager() { return _networkManager; }
 
         /// <inheritdoc />
