@@ -1261,10 +1261,19 @@ namespace Client
                 try
                 {
                     var text = ConsoleIO.ReadLine();
+
+                    // stdin closed (piped or redirected input) - prompt thread ends, client keeps running
+                    if (text == null)
+                    {
+                        Log.Info("Console input ended (stdin closed) - command prompt disabled.");
+                        return;
+                    }
+
                     InvokeOnMainThread(() => HandleCommandPromptText(text));
                 }
                 catch (IOException) { }
                 catch (NullReferenceException) { }
+                catch (InvalidOperationException) { }
             }
         }
 

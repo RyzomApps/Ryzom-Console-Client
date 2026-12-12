@@ -155,9 +155,11 @@ namespace Client.Helper
         /// </summary>
         public static string ReadLine()
         {
-            if (BasicIo)
+            // interactive key handling is impossible on piped/redirected input (Console.ReadKey
+            // throws InvalidOperationException there) - fall back to blocking line reads
+            if (BasicIo || Console.IsInputRedirected)
             {
-                return Console.ReadLine();
+                return Console.In.ReadLine();
             }
 
             var k = new ConsoleKeyInfo();
