@@ -187,7 +187,31 @@ namespace Client.Database
         /// <inheritdoc/>
         public override bool RemoveObserver(IPropertyObserver observer, TextId id)
         {
-            throw new NotImplementedException();
+            // test if this node is the desired one, if yes, remove the observer from all the children nodes
+            if (id.GetCurrentIndex() == (int)id.Size())
+            {
+                for (int i = 0; i < _nodes.Count; ++i)
+                {
+                    if (!_nodes[i].RemoveObserver(observer, id))
+                    {
+                        return false;
+                    }
+                }
+
+                return true;
+            }
+
+            // lookup next element from textid in my index => idx
+            var str = id.ReadNext();
+
+            var pNode = Find(str);
+            // Property not found.
+            if (pNode == null)
+            {
+                return false;
+            }
+
+            return pNode.RemoveObserver(observer, id);
         }
 
         /// <summary>

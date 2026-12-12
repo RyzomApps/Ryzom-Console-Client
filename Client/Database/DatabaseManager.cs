@@ -7,6 +7,8 @@
 ///////////////////////////////////////////////////////////////////
 
 using API.Database;
+using API.Logger;
+using Client.Interface;
 using Client.Stream;
 using System;
 using System.Collections.Generic;
@@ -307,6 +309,79 @@ namespace Client.Database
         public long ReadLeaf(string path, long fallback = 0)
         {
             return TryGetNode(path, out var node) && node.Kind == DbNodeKind.Leaf ? node.Value64 : fallback;
+        }
+
+        /// <summary>
+        /// Observer that forwards leaf changes to a plugin callback. Every callback
+        /// invocation is wrapped: a plugin callback bug must never propagate into the
+        /// network loop (NotifyObservers runs inside ReadDelta on the main thread).
+        /// </summary>
+        private sealed class SubscriptionObserver : IPropertyObserver
+        {
+            private readonly Action<string, long> _onChange;
+            private readonly ILogger _log;
+
+            public SubscriptionObserver(Action<string, long> onChange, ILogger log)
+            {
+                _onChange = onChange;
+                _log = log;
+            }
+
+            public override void Update(DatabaseNode node)
+            {
+                if (node is not DatabaseNodeLeaf leaf)
+                    return;
+
+                try
+                {
+                    _onChange(leaf.GetFullName(), leaf.GetValue64());
+                }
+                catch (Exception e)
+                {
+                    _log.Error($"DB subscription callback failed: {e.Message}");
+                }
+            }
+        }
+
+        private readonly Dictionary<string, SubscriptionObserver> _subscriptions = new();
+
+        /// <inheritdoc />
+        public bool Subscribe(string path, Action<string, long> onChange)
+        {
+            if (string.IsNullOrEmpty(path) || onChange == null)
+                return false;
+
+            var normalized = CanonicalPath(path);
+            if (_subscriptions.ContainsKey(normalized))
+                return false;
+
+            // v1 resolves against nodes present now (branch subscriptions cover their
+            // current leaves; later-created nodes need a re-subscribe)
+            if (FindServerNode(normalized) == null)
+                return false;
+
+            var observer = new SubscriptionObserver(onChange, _client.GetLogger());
+            if (!_serverDatabase.AddObserver(observer, new TextId(normalized)))
+                return false;
+
+            _subscriptions[normalized] = observer;
+            return true;
+        }
+
+        /// <inheritdoc />
+        public bool Unsubscribe(string path)
+        {
+            if (string.IsNullOrEmpty(path))
+                return false;
+
+            var normalized = CanonicalPath(path);
+            if (!_subscriptions.Remove(normalized, out var observer))
+                return false;
+
+            // best effort: nodes may have been pruned or re-synced since Subscribe
+            FindServerNode(normalized)?.RemoveObserver(observer, new TextId(normalized));
+            observer.Dispose();
+            return true;
         }
 
         /// <inheritdoc />
