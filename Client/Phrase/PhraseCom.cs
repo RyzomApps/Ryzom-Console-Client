@@ -1,4 +1,9 @@
-﻿///////////////////////////////////////////////////////////////////
+﻿/// <summary>
+/// Modified 2026-12-12 by RCC/API agent (Winch Gate port maintenance):
+/// CSPhraseCom::serial() skips the IconIndex field in core4 mode - the deployed core4
+/// server predates it (writing/reading it shifts the whole impulse by 8 bits).
+/// </summary>
+///////////////////////////////////////////////////////////////////
 // This file contains modified code from 'Ryzom - MMORPG Framework'
 // http://dev.ryzom.com/projects/ryzom/
 // which is released under GNU Affero General Public License.
@@ -7,6 +12,7 @@
 ///////////////////////////////////////////////////////////////////
 
 using API.Sheet;
+using Client.Config;
 using Client.Sheet;
 using Client.Stream;
 using System;
@@ -153,7 +159,12 @@ namespace Client.Phrase
                 #endregion
             }
 
-            stream.Serial(ref phrase._iconIndex);
+            // the deployed core4 server predates the IconIndex field in CSPhraseCom::serial;
+            // reading/writing it there would shift the stream by 8 bits.
+            if (!ClientConfig.Core4)
+            {
+                stream.Serial(ref phrase._iconIndex);
+            }
         }
     }
 }
