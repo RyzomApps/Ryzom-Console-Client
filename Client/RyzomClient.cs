@@ -1,4 +1,11 @@
 ﻿///////////////////////////////////////////////////////////////////
+// This file contains modified code from 'Ryzom - MMORPG Framework'
+// http://dev.ryzom.com/projects/ryzom/
+// which is released under GNU Affero General Public License.
+// http://www.gnu.org/licenses/
+// Copyright 2010 Winch Gate Property Limited
+///////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////
 // This file contains modified code from 'Minecraft Console Client'
 // https://github.com/ORelio/Minecraft-Console-Client
 // which is released under CDDL-1.0 License
