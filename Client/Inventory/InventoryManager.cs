@@ -1,10 +1,4 @@
-﻿/// <summary>
-/// Modified 2026-12-12 by RCC/API agent (Winch Gate port maintenance):
-/// animal pack init follows the actual PACK_ANIMAL count branch children (shard-specific
-/// count, cdb_branch.cpp expansion) instead of hardcoded PACK_ANIMAL{i} paths;
-/// core4 animal slot total (4) via ClientConfig.Core4.
-/// </summary>
-///////////////////////////////////////////////////////////////////
+﻿///////////////////////////////////////////////////////////////////
 // This file contains modified code from 'Ryzom - MMORPG Framework'
 // http://dev.ryzom.com/projects/ryzom/
 // which is released under GNU Affero General Public License.

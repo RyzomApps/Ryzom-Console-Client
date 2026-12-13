@@ -1,9 +1,4 @@
-﻿/// <summary>
-/// Modified 2026-12-12 by RCC/API agent (Winch Gate port maintenance):
-/// added MsgFile / DatabaseFile config entries (per-shard data file selection, core4 support)
-/// and the Core4 master switch (auto-selects core4 data files; gates WebIG thread and POSITION tick serialization).
-/// </summary>
-///////////////////////////////////////////////////////////////////
+﻿///////////////////////////////////////////////////////////////////
 // This file contains modified code from 'Minecraft Console Client'
 // https://github.com/ORelio/Minecraft-Console-Client
 // which is released under CDDL-1.0 License

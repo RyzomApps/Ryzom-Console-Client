@@ -1,9 +1,4 @@
-﻿/// <summary>
-/// Modified 2026-12-12 by RCC/API agent (Winch Gate port maintenance):
-/// core4-gated KnownSlot read - the deployed core4 server serials CSPhraseSlot::KnownSlot
-/// as uint32 (repo C++ source says uint16; the deployed build differs).
-/// </summary>
-///////////////////////////////////////////////////////////////////
+﻿///////////////////////////////////////////////////////////////////
 // This file contains modified code from 'Ryzom - MMORPG Framework'
 // http://dev.ryzom.com/projects/ryzom/
 // which is released under GNU Affero General Public License.

@@ -1,10 +1,4 @@
-﻿/// <summary>
-/// Modified 2026-12-12 by RCC/API agent (Winch Gate port maintenance):
-/// dual item wire layout (atys-live vs core4, inventories.cpp core4 branch):
-/// property names/bit sizes, plain-serialized prefix, and the no-compress rule for
-/// 1/2-bit props in core4 mode.
-/// </summary>
-///////////////////////////////////////////////////////////////////
+﻿///////////////////////////////////////////////////////////////////
 // This file contains modified code from 'Ryzom - MMORPG Framework'
 // http://dev.ryzom.com/projects/ryzom/
 // which is released under GNU Affero General Public License.

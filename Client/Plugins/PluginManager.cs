@@ -1,9 +1,4 @@
-﻿/// <summary>
-/// Modified 2026-12-12 by RCC/API agent (Winch Gate port maintenance):
-/// IsPluginLogLine - prefix filter so the client log broadcast does not duplicate
-/// plugin-originated lines.
-/// </summary>
-using API;
+﻿using API;
 using API.Chat;
 using API.Commands;
 using API.Exceptions;

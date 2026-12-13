@@ -1,12 +1,4 @@
-﻿/// <summary>
-/// Modified 2026-12-12 by RCC/API agent (Winch Gate port maintenance):
-/// - observer notification iterates a snapshot (C++ notifyObservers copies its list),
-///   so a callback may (un)subscribe during dispatch without corrupting the list;
-/// - GetNode implementations aligned with the C++ original (cdb_leaf.cpp).
-/// - nullable attribute (1-bit null flag in delta) and PACKED type support
-///   (4-bit nibble count + (nibbles*4)+4 payload bits, readPackedBitCount parity).
-/// </summary>
-///////////////////////////////////////////////////////////////////
+﻿///////////////////////////////////////////////////////////////////
 // This file contains modified code from 'Ryzom - MMORPG Framework'
 // http://dev.ryzom.com/projects/ryzom/
 // which is released under GNU Affero General Public License.

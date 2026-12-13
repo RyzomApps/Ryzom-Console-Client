@@ -1,9 +1,3 @@
-/// <summary>
-/// Modified 2026-12-12 by RCC/API agent (Winch Gate port maintenance):
-/// added public CurrentClientTick accessor (core4 POSITION serialization);
-/// GetXmlSignature(): C++ signatureOfFile parity (strip stream classes for msg.xml,
-/// remove CR, MD5) so the client hash matches the deployed core4 msg.xml signature.
-/// </summary>
 ///////////////////////////////////////////////////////////////////
 // This file contains modified code from 'Ryzom - MMORPG Framework'
 // http://dev.ryzom.com/projects/ryzom/

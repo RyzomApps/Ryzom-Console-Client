@@ -1,8 +1,4 @@
-﻿/// <summary>
-/// Modified 2026-12-12 by RCC/API agent (Winch Gate port maintenance):
-/// MsgXmlPath is now configurable via ClientConfig.MsgFile.
-/// </summary>
-
+﻿
 using Client.Config;
 
 namespace Client

@@ -1,9 +1,4 @@
-﻿/// <summary>
-/// Modified 2026-12-12 by RCC/API agent (Winch Gate port maintenance):
-/// core4 character inventory has 4 packer categories (BAG + PACK_ANIMAL0..3 + ROOM),
-/// atys-live has 8 - part of the DB_INIT:INV / DB_UPD_INV wire layout.
-/// </summary>
-///////////////////////////////////////////////////////////////////
+﻿///////////////////////////////////////////////////////////////////
 // This file contains modified code from 'Ryzom - MMORPG Framework'
 // http://dev.ryzom.com/projects/ryzom/
 // which is released under GNU Affero General Public License.

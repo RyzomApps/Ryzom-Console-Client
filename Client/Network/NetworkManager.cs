@@ -1,10 +1,3 @@
-/// <summary>
-/// Modified 2026-12-12 by RCC/API agent (Winch Gate port maintenance):
-/// GUILD:UPDATE_PLAYER_TITLE titles read as uint16 (C++ serialCont(vector&lt;uint16&gt;));
-/// DB_UPD_INV slot node access guards (explicit out-of-range exception instead of a blind cast);
-/// core4-only message callbacks (MAP_FOG, MAP_MARKS, TARGET_WEAKNESS, TEAM:ONLINE_INIT,
-/// BUILDER, ACHIEVEMENTS, TELEPORTER) with public accessors on the manager.
-/// </summary>
 ///////////////////////////////////////////////////////////////////
 // This file contains modified code from 'Ryzom - MMORPG Framework'
 // http://dev.ryzom.com/projects/ryzom/
