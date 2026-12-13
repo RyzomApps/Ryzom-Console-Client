@@ -167,6 +167,10 @@ namespace Client.Plugins
                     plugins.Add(description.GetName(), file);
                 }
 
+                // Register before loading so dependency clusters resolve to a shared
+                // load context regardless of the loading order (see PluginClassLoader).
+                PluginClassLoader.RegisterDescription(description);
+
                 var softDependencySet = description.GetSoftDepend();
 
                 if (softDependencySet != null && softDependencySet.Count != 0)
@@ -410,6 +414,8 @@ namespace Client.Plugins
                 if (!new Regex(filter).IsMatch(name)) continue;
 
                 var loader = _fileAssociations[filter];
+
+                PluginClassLoader.RegisterDescription(loader.GetPluginDescription(file));
 
                 result = loader.LoadPlugin(file);
                 loader.EnablePlugin(result);
