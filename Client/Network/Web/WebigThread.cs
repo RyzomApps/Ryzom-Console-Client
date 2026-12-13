@@ -20,30 +20,47 @@ namespace Client.Network.Web
         private bool _running;
 
         private Thread _thread;
-        public static WebigThread Instance;
 
         private readonly ILogger _logger;
         private readonly RyzomClient _client;
         private readonly IWebTransfer _transfer;
+        private readonly Random _random;
 
         private static readonly Random Random = new Random();
 
-        internal static void StartThread(RyzomClient client, IWebTransfer transfer)
-        {
-            Instance ??= new WebigThread(client, transfer);
-
-            if (Instance.IsRunning())
-                return;
-
-            Instance.StartThread();
-        }
-
-        private WebigThread(RyzomClient client, IWebTransfer transfer)
+        public WebigThread(RyzomClient client, IWebTransfer transfer)
         {
             _client = client;
             _transfer = transfer;
             _logger = _client.GetLogger();
             _running = false;
+            _thread = null;
+            // instance-local seed so concurrent clients pick different notification URLs
+            _random = new Random(unchecked(Environment.TickCount * 31 + transfer.GetHashCode()));
+        }
+
+        /// <summary>
+        /// Starts the notification loop once; a running thread is left alone.
+        /// </summary>
+        public void Start()
+        {
+            if (_running)
+                return;
+
+            // initialize curl outside thread
+            _thread = new Thread(Run);
+            Debug.Assert(_thread != null);
+            _thread.Start();
+            _logger.Debug("WebIgNotification thread started");
+        }
+
+        /// <summary>
+        /// Stops the notification loop and waits for the worker to leave.
+        /// </summary>
+        public void Stop()
+        {
+            _running = false;
+            _thread?.Join(2000);
             _thread = null;
         }
 
@@ -97,35 +114,14 @@ namespace Client.Network.Web
             }
         }
 
-        private void StartThread()
-        {
-            // initialize curl outside thread
-            if (_thread == null)
-            {
-                _thread = new Thread(Run);
-                Debug.Assert(_thread != null);
-                _thread.Start();
-                _logger.Debug("WebIgNotification thread started");
-            }
-            else
-            {
-                _logger.Warn("WebIgNotification thread already started");
-            }
-        }
-
-        private bool IsRunning()
-        {
-            return _running;
-        }
-
-        private static string RandomString()
+        private string RandomString()
         {
             const string chars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
             var s = new char[32];
 
             for (var i = 0; i < s.Length; i++)
             {
-                s[i] = chars[Random.Next(chars.Length)];
+                s[i] = chars[_random.Next(chars.Length)];
             }
 
             return new string(s);

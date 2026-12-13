@@ -34,6 +34,7 @@ namespace Client.Interface
         private readonly PhraseManager _phraseManager;
         private readonly IWebTransfer _webTransfer;
         private readonly InventoryManager _inventoryManager;
+        private WebigThread _webigThread;
 
         //ServerToLocalAutoCopy ServerToLocalAutoCopyInventory;
         //ServerToLocalAutoCopy ServerToLocalAutoCopyExchange;
@@ -87,11 +88,24 @@ namespace Client.Interface
 
             // Start the WebIG Thread - TODO ADD PROXY (core4 shards have no WebIG)
             if (!ClientConfig.Core4)
-                WebigThread.StartThread(_client, _webTransfer);
+            {
+                _webigThread = new WebigThread(_client, _webTransfer);
+                _webigThread.Start();
+            }
+
 
             // Start the Browser Proxy
             if (ClientConfig.BrowserProxyEnabled)
                 WebBrowserProxyThread.StartThread(_client, _webTransfer);
+        }
+
+        /// <summary>
+        /// Stops per-client background threads (WebIG notification loop).
+        /// </summary>
+        public void Shutdown()
+        {
+            _webigThread?.Stop();
+            _webigThread = null;
         }
 
         public void CreateLocalBranch(string fileName)

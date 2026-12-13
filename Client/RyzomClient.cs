@@ -1860,6 +1860,15 @@ namespace Client
 
             try
             {
+                _interfaceManager?.Shutdown();
+            }
+            catch
+            {
+                // ignored
+            }
+
+            try
+            {
                 _cmdprompt?.Interrupt();
                 _cmdprompt = null;
             }

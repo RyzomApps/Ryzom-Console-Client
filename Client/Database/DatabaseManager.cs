@@ -54,8 +54,7 @@ namespace Client.Database
         // TODO: check server and client database structures
         private readonly DatabaseNodeBranch _serverDatabase;
 
-        // TODO: non static database
-        private static DatabaseNodeBranch _rootDatabase;
+        private readonly DatabaseNodeBranch _rootDatabase;
 
         /// <summary>Pointer to the ryzom client</summary>
         private readonly RyzomClient _client;
