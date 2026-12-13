@@ -48,8 +48,6 @@ namespace Client.Network.Web
             };
 
             // TODO: Add Proxy here
-            //if (ClientConfig.UseProxy)
-            //    handler.Proxy = new WebProxy();
 
             _httpClient = new HttpClient(handler);
             _httpClient.DefaultRequestHeaders.Clear();
@@ -68,7 +66,6 @@ namespace Client.Network.Web
         {
             try
             {
-                // TODO: Check if trusted
                 url = AddWebIgParams(url, true);
 
                 var task = Task.Run(() => _httpClient.GetAsync(new Uri(url)));
@@ -93,14 +90,12 @@ namespace Client.Network.Web
         /// <returns>A modified URL containing the appended authentication parameters.</returns>
         internal string AddWebIgParams(string url, bool trustedDomain)
         {
-            // no extras parameters added to url if not in trusted domains list
             if (!trustedDomain)
                 return url;
 
             if (_ryzomClient.GetApiNetworkManager().GetApiEntityManager().GetApiUserEntity() == null || !_ryzomClient.SessionData.CookieValid)
                 return url;
 
-            // Workaround for user entity
             var userEntity = _ryzomClient.GetApiNetworkManager().GetApiEntityManager().GetApiUserEntity();
 
             var name = _ryzomClient.GetNetworkManager()?.PlayerSelectedHomeShardName;
@@ -114,66 +109,11 @@ namespace Client.Network.Web
             if (url.IndexOf('$') == -1)
                 return url;
 
-            //url.Replace("$gender$", GSGENDER.UserEntity.getGender()).ToString();
             url = url.Replace("$displayName$", userEntity.GetDisplayName()); // FIXME: UrlEncode...
             url = url.Replace("$posx$", userEntity.Pos.X.ToString(CultureInfo.InvariantCulture));
             url = url.Replace("$posy$", userEntity.Pos.Y.ToString(CultureInfo.InvariantCulture));
             url = url.Replace("$posz$", userEntity.Pos.Z.ToString(CultureInfo.InvariantCulture));
             url = url.Replace("$post$", Math.Atan2(userEntity.Front.Y, userEntity.Front.X).ToString(CultureInfo.InvariantCulture));
-
-            //        // Target fields
-            //        string dbPath = "UI:VARIABLES:TARGET:SLOT";
-            //
-            //        CInterfaceManager im = CInterfaceManager.getInstance();
-            //        CCDBNodeLeaf node = NLGUI.CDBManager.getInstance().getDbProp(dbPath, false);
-            //
-            //        if (node != null && (byte)node.getValue32() != (byte)CLFECOMMON.INVALID_SLOT)
-            //        {
-            //            CEntityCL target = EntitiesMngr.entity((uint)node.getValue32());
-            //
-            //            if (target != null)
-            //            {
-            //                url.Replace("$tdatasetid$", target.dataSetId()).ToString();
-            //                url.Replace("$tdisplayName$", target.getDisplayName()); // FIXME: UrlEncode...
-            //                url.Replace("$tposx$", target.pos().x).ToString();
-            //                url.Replace("$tposy$", target.pos().y).ToString();
-            //                url.Replace("$tposz$", target.pos().z).ToString();
-            //                url.Replace("$tpost$", Math.Atan2(target.front().y, target.front().x)));
-            //                url.Replace("$tsheet$", target.sheetId()).ToString();
-            //
-            //                string type = "";
-            //
-            //                if (target.isFauna())
-            //                {
-            //                    type = "fauna";
-            //                }
-            //                else if (target.isNPC())
-            //                {
-            //                    type = "npc";
-            //                }
-            //                else if (target.isPlayer())
-            //                {
-            //                    type = "player";
-            //                }
-            //                else if (target.isUser())
-            //                {
-            //                    type = "user";
-            //                }
-            //
-            //                url.Replace("$ttype$", target.sheetId()).ToString();
-            //            }
-            //            else
-            //            {
-            //                url.Replace("$tdatasetid$", "");
-            //                url.Replace("$tdisplayName$", "");
-            //                url.Replace("$tposx$", "");
-            //                url.Replace("$tposy$", "");
-            //                url.Replace("$tposz$", "");
-            //                url.Replace("$tpost$", "");
-            //                url.Replace("$tsheet$", "");
-            //                url.Replace("$ttype$", "");
-            //            }
-            //        }
 
             return url;
         }
@@ -186,10 +126,8 @@ namespace Client.Network.Web
             if (_ryzomClient.GetApiNetworkManager().GetApiEntityManager().GetApiUserEntity() == null || !_ryzomClient.SessionData.CookieValid)
                 return "";
 
-            // authkey = <sharid><name><cid><cookie>
             var cid = _ryzomClient.SessionData.CookieUserId * 16 + _ryzomClient.GetNetworkManager().PlayerSelectedSlot;
 
-            // Workaround for user entity
             var userEntity = _ryzomClient.GetApiNetworkManager().GetApiEntityManager().GetApiUserEntity();
 
             var rawKey = $"{_ryzomClient.CharacterHomeSessionId}{userEntity.GetDisplayName()}{cid}'{_ryzomClient.SessionData.Cookie}'";

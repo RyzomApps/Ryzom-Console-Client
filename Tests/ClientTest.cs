@@ -1,10 +1,9 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using Client;
 using Client.Plugins;
 using System.IO;
 using Xunit;
-using Client.Network.WebIG;
 
 namespace Tests
 {
@@ -35,25 +34,12 @@ namespace Tests
         }
 
         [Fact]
-        public void BrowserTest()
+        public void WebTransferTest()
         {
             var client = new RyzomClient(false);
 
-            var webigThread = new WebigNotificationThread(client);
-            webigThread.Init();
-            webigThread.Get("http://www.iana.org");
+            var response = client.GetWebTransfer().Get("http://www.iana.org");
+            Assert.True(response.IsSuccessStatusCode);
         }
-
-        //[Fact]
-        //public void RelayTest()
-        //{
-        //    var client = new RyzomClient(false);
-        //
-        //    var webigThread = new WebigNotificationThread(client);
-        //    webigThread.Init();
-        //
-        //    var proxyThread = new HttpProxyServerThread(client, webigThread);
-        //    proxyThread.Init();
-        //}
     }
 }

@@ -110,7 +110,6 @@ namespace Client.Strings
             _shardId = shardId;
             _languageCode = languageCode;
 
-            // to be inited, shard id and language code must be filled
             if (_shardId != string.Empty && _languageCode != string.Empty)
                 _cacheInited = true;
             else
@@ -134,7 +133,6 @@ namespace Client.Strings
 
                 if (File.Exists(_cacheFilename))
                 {
-                    // there is a cache file, check date reset it if needed
                     using (var fileStream = new FileStream(_cacheFilename, FileMode.Open))
                     {
                         var timeBytes = new byte[4];
@@ -148,7 +146,6 @@ namespace Client.Strings
                     {
                         _client.GetLogger().Debug("SM: Clearing string cache : outofdate");
 
-                        // the cache is not sync, reset it TODO this is not working correctly
                         using var fileStream = new FileStream(_cacheFilename, FileMode.Create);
 
                         var timeBytes = BitConverter.GetBytes(timestamp);
@@ -164,7 +161,6 @@ namespace Client.Strings
                 {
                     _client.GetLogger().Debug("SM: Creating string cache");
 
-                    // cache file don't exist, create it with the timestamp
                     using var fileStream = new FileStream(_cacheFilename, FileMode.Create);
 
                     var timeBytes = BitConverter.GetBytes(timestamp);
@@ -277,7 +273,6 @@ namespace Client.Strings
 
                 _receivedDynStrings[dynId] = dynInfo;
 
-                // security, if dynstring Message received twice, it is possible that the dynstring is still in waiting list
                 _waitingDynStrings.Remove(dynId);
 
                 // update the waiting dyn strings
@@ -310,11 +305,9 @@ namespace Client.Strings
             {
                 if (!GetString(dynInfo.StringId, out dynInfo.String, ((RyzomClient)_client).GetNetworkManager()))
                 {
-                    // can't continue now, need the base string.
                     return false;
                 }
 
-                // ok, we have the base string, we can serial the parameters
                 for (var i = 0; i < dynInfo.String.Length - 1; i++)
                 {
                     var character = dynInfo.String[i];
@@ -440,33 +433,25 @@ namespace Client.Strings
                                         if (p1 != -1)
                                         {
                                             // TODO GetLocalizedName 
-                                            //str = str.Substring(0, p1) + StringManager.GetLocalizedName(str.Substring(p1));
                                         }
 
-                                        // If the string is a player name, we may have to remove the shard name (if the string looks like a player name)
                                         if (str.Length != 0 && networkManager.PlayerSelectedHomeShardNameWithParenthesis.Length > 0)
                                         {
                                             // fast pre-test
                                             if (str[^1] == ')')
                                             {
-                                                // the player name must be at least bigger than the string with ()
                                                 if (str.Length > networkManager.PlayerSelectedHomeShardNameWithParenthesis.Length)
                                                 {
-                                                    // If the shard name is the same as the player home shard name, remove it
                                                     var len = networkManager.PlayerSelectedHomeShardNameWithParenthesis.Length;
                                                     var start = str.Length - len;
 
                                                     // Unicode case-insensitive compare two same-sized strings
-                                                    // compare 2 ucstring s0 and s1, without regard to case. give start and size for sequence p0 // OLD
-                                                    // const ucstring &s0, uint p0, uint n0, const ucstring &s1
-                                                    // return -1 if s1>s0, 1 if s0>s1, or 0 if equals
                                                     if (string.Compare(str.Substring(start, len), networkManager.PlayerSelectedHomeShardNameWithParenthesis, StringComparison.OrdinalIgnoreCase) == 0)
                                                         str = str[start..];
                                                 }
                                             }
                                         }
 
-                                        // If the string contains a title, then remove it
                                         var pos = str.IndexOf('$');
 
                                         if (str.Length > 0 && pos != -1)
@@ -474,7 +459,6 @@ namespace Client.Strings
                                             str = EntityHelper.RemoveTitleFromName(str);
                                         }
 
-                                        // if the string contains a special rename of creature, remove it
                                         if (str.Length > 2 && str[0] == '<' && str[1] == '#')
                                         {
                                             str = char.ToUpper(str[2]) + str[3..];
@@ -563,7 +547,6 @@ namespace Client.Strings
 
             if (_receivedDynStrings.TryGetValue(dynStringId, out var s))
             {
-                // ok, we have the string with all the parts.
                 result = s.String;
 
                 // security/antiloop checking
@@ -577,7 +560,6 @@ namespace Client.Strings
                 return true;
             }
 
-            // check to see if the string is available now.
             if (!_waitingDynStrings.ContainsKey(dynStringId))
             {
                 result = "";
@@ -618,7 +600,6 @@ namespace Client.Strings
                 {
                     _waitingStrings.Add(stringId);
 
-                    // need to ask for this string.
                     var bms = new BitMemoryStream();
                     const string msgType = "STRING_MANAGER:STRING_RQ";
 
@@ -720,7 +701,6 @@ namespace Client.Strings
 
                 foreach (var (dynStringId, _) in _waitingDynStrings)
                 {
-                    // Warning: if getDynString() return true, 'first' is erased => don't use it after in this loop
                     if (!GetDynString(dynStringId, out var value, networkManager))
                         continue;
 
@@ -759,7 +739,6 @@ namespace Client.Strings
             }
             else
             {
-                // wait for the string
                 if (_stringsActions.ContainsKey(stringId))
                 {
                     _stringsActions[stringId] = callback;
@@ -782,7 +761,6 @@ namespace Client.Strings
             }
             else
             {
-                // wait for the string
                 _stringsCallbacks[stringId] = callback;
             }
         }
@@ -855,44 +833,7 @@ namespace Client.Strings
             // avoid case problems
             var lwrLabel = label.ToLower();
 
-            //if (_SpecItem_MemoryCompressed)
-            //{
-            //    CItemLight tmp = new CItemLight();
-            //    tmp.Label = (string)lwrLabel.c_str();
-            //    List<CItemLight>.Enumerator it = lower_bound(_SpecItems.begin(), _SpecItems.end(), tmp, CItemLightComp());
-            //
-            //    if (it != _SpecItems.end())
-            //    {
-            //        if (string.Compare(it.Label, lwrLabel.c_str()) == 0)
-            //        {
-            //            if (UseFemaleTitles && women)
-            //            {
-            //                if (!it.WomenName[0])
-            //                {
-            //                    return it.WomenName;
-            //                }
-            //            }
-            //            return it.Name;
-            //        }
-            //    }
-            //}
             //else
-            //{
-            //    SortedDictionary<string,CItem>.Enumerator it = _SpecItem_TempMap.find(lwrLabel);
-            //
-            //    if (it != _SpecItem_TempMap.end())
-            //    {
-            //        if (UseFemaleTitles && women)
-            //        {
-            //            if (!it.second.WomenName.empty())
-            //            {
-            //                return it.second.WomenName.c_str();
-            //            }
-            //        }
-            //
-            //        return it.second.Name.c_str();
-            //    }
-            //}
 
             var badString = $"<NotExist:{lwrLabel}>";
             return badString;
