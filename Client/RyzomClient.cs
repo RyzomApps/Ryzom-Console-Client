@@ -441,7 +441,7 @@ namespace Client
             Log.DebugEnabled = ClientConfig.DebugEnabled;
 
             if (ClientConfig.Core4)
-                Log.Info($"Core4 mode enabled — data files: {ClientConfig.MsgFile} / {ClientConfig.DatabaseFile} (WebIG disabled, core4 wire formats).");
+                Log.Info($"Core4 mode enabled — data files: ./data/{ClientConfig.MsgFile} / ./data/{ClientConfig.DatabaseFile} (WebIG disabled, core4 wire formats).");
 
             // configured shard data files must exist (only the atys-live defaults are embedded)
             if (ClientConfig.MsgFile != "msg.xml" && !File.Exists("./data/" + ClientConfig.MsgFile))
