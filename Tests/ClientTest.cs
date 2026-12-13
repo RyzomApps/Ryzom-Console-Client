@@ -34,6 +34,7 @@ namespace Tests
         }
 
         [Fact]
+        [Trait("Category", "Network")]
         public void WebTransferTest()
         {
             var client = new RyzomClient(false);

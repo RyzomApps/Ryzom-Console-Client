@@ -52,6 +52,7 @@ namespace Tests
         //}
 
         [Fact]
+        [Trait("Category", "Network")]
         public void TestTcpProxy()
         {
             var client = new RyzomClient(false);
