@@ -67,11 +67,42 @@ namespace Client.Plugins
             }
         }
 
+        /// <summary>
+        /// True when the assembly contains a concrete type implementing IPlugin.
+        /// Dependency dlls (Newtonsoft.Json, ImageSharp, ...) do not.
+        /// Assemblies whose types fail to resolve (their own deps missing) count as
+        /// candidates: a real plugin is caught later by the loader with its
+        /// dependencies resolved.
+        /// </summary>
+        private static bool IsPluginCandidate(FileInfo file)
+        {
+            try
+            {
+                var assembly = Assembly.LoadFrom(file.FullName);
+
+                foreach (var type in assembly.GetTypes())
+                {
+                    if (!type.IsAbstract && !type.IsInterface &&
+                        typeof(IPlugin).IsAssignableFrom(type))
+                        return true;
+                }
+            }
+            catch (ReflectionTypeLoadException)
+            {
+                return true;
+            }
+            catch (Exception)
+            {
+                // Not a loadable managed assembly — not a plugin.
+            }
+
+            return false;
+        }
+
         /// <inheritdoc/>
         public IPlugin[] LoadPlugins(DirectoryInfo directory)
         {
-            Validate.NotNull(directory, "Directory cannot be null");
-            Validate.IsTrue(directory.Exists, "Directory must be a directory");
+            Validate.NotNull(directory, "Directory cannot be null");            Validate.IsTrue(directory.Exists, "Directory must be a directory");
             var result = new List<IPlugin>();
 
             var filters = _fileAssociations.Keys.ToArray();
@@ -97,9 +128,10 @@ namespace Client.Plugins
                 if (loader == null)
                     continue;
 
-                //// TODO: Check if file is a dependency of the assembly
-                //if (IsReferencedAssembly(Assembly.GetCallingAssembly(), file))
-                //    continue;
+                // Skip dependency dlls copied next to the plugins: only assemblies that
+                // contain a concrete IPlugin implementation are plugin candidates.
+                if (!IsPluginCandidate(file))
+                    continue;
 
                 PluginDescriptionFile description;
 

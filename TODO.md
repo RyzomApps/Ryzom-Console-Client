@@ -17,6 +17,7 @@
 - UDP datagram fragmentation over the proxied socket *(hard: rarely needed, only for oversized impulses)*
 - Dynamic chat channels are not updated after joining *(medium)*
 - Critical zone proposals: accept/decline commands *(easy: two impulse sends + a command)*
+- Plugin loading via AssemblyLoadContext per plugin: isolate plugin dependencies, allow per-plugin versions, no "first load wins"; plugin.yml read without loading the assembly (PEReader) *(medium-hard: rework PluginClassLoader/PluginLoader; API stays in the default context for type identity)*
 
 ## Acknowledged gaps (fine as is for a console client)
 - Phrase UI helpers (progression, success table, action regen) — no UI
