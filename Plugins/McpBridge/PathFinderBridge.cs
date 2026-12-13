@@ -39,7 +39,9 @@ namespace McpBridge
                 return null;
             try
             {
-                object walker = plugin.GetType().GetProperty("Walker")?.GetValue(plugin);
+                // Walker is a public field on PathFinderPlugin, not a property.
+                object walker = plugin.GetType().GetField("Walker")?.GetValue(plugin)
+                    ?? plugin.GetType().GetProperty("Walker")?.GetValue(plugin);
                 if (walker == null)
                     return null;
                 Type walkerType = walker.GetType();
