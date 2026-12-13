@@ -24,7 +24,7 @@ namespace McpBridge
         private const int MaxResponseChars = 64 * 1024;
 
         private readonly Main _plugin;
-        private readonly List<string> _watchedPaths = new List<string>();
+        private readonly List<(string Path, IReadOnlyList<string> LeafNames)> _watchedPaths = new();
         private CtrlEndpoint _endpoint;
         private bool _mapDataWarned;
 
@@ -66,8 +66,8 @@ namespace McpBridge
             try
             {
                 IDatabaseManager database = Client.GetApiDatabaseManager();
-                foreach (string path in _watchedPaths)
-                    database.Unsubscribe(path);
+                foreach ((string path, IReadOnlyList<string> leafNames) in _watchedPaths)
+                    database.Unsubscribe(path, leafNames);
             }
             catch (Exception)
             {
@@ -386,9 +386,14 @@ namespace McpBridge
             return new CtrlFunctionMethod("db.watch",
                 "Watch one database node: every value change arrives as a \"db_watch\" event with the " +
                 "changed leaf path and its new value (the API dispatches synchronously on the main " +
-                "thread and contains callback errors). One registration per path; db.unwatch removes " +
-                "it, and disabling the plugin drops all of them.",
-                new CtrlSchema().Str("path", "The node path, e.g. 'UI:SAVE:CHATLOG_STATE'.", true), true,
+                "thread and contains callback errors). With leafNames on a branch path, only leaves " +
+                "whose own name is in the list are reported (e.g. ['TITLE','FINISHED'] under a mission " +
+                "branch). One registration per path+leafNames; db.unwatch removes it, and disabling " +
+                "the plugin drops all of them.",
+                new CtrlSchema()
+                    .Str("path", "The node path, e.g. 'UI:SAVE:CHATLOG_STATE'.", true)
+                    .Strings("leafNames", "Optional leaf-name filter for a branch subscription."),
+                true,
                 call =>
                 {
                     string path = Str(call.Args, "path");
@@ -397,20 +402,42 @@ namespace McpBridge
                         call.Fail("path must not be empty");
                         return;
                     }
-                    if (_watchedPaths.Contains(path))
+
+                    IReadOnlyList<string> leafNames = null;
+                    if (call.Args != null && call.Args["leafNames"] is JsonArray names && names.Count > 0)
+                    {
+                        List<string> list = new();
+                        foreach (JsonNode node in names)
+                            if (node is JsonValue v && v.TryGetValue(out string name) && name.Trim().Length > 0)
+                                list.Add(name.Trim());
+                        if (list.Count == 0)
+                        {
+                            call.Fail("leafNames must contain at least one non-empty name");
+                            return;
+                        }
+                        leafNames = list;
+                    }
+
+                    if (_watchedPaths.Exists(w => WatchKey(w.Path, w.LeafNames) == WatchKey(path, leafNames)))
                     {
                         call.Reply(new JsonObject { ["ok"] = false, ["error"] = "already watching '" + path + "'" });
                         return;
                     }
+
                     IDatabaseManager database = Client.GetApiDatabaseManager();
-                    bool subscribed = database.Subscribe(path, (leafPath, value) =>
-                        _endpoint?.AddEvent("db_watch", new JsonObject { ["path"] = leafPath, ["value"] = value }));
+                    void OnChange(string leafPath, long value) =>
+                        _endpoint?.AddEvent("db_watch", new JsonObject { ["path"] = leafPath, ["value"] = value });
+
+                    bool subscribed = leafNames == null
+                        ? database.Subscribe(path, OnChange)
+                        : database.Subscribe(path, leafNames, OnChange);
                     if (!subscribed)
                     {
                         call.Reply(new JsonObject { ["ok"] = false, ["error"] = "cannot watch '" + path + "': the database has no node there, or the subscription was refused" });
                         return;
                     }
-                    _watchedPaths.Add(path);
+
+                    _watchedPaths.Add((path, leafNames));
                     call.Reply(new JsonObject { ["ok"] = true, ["path"] = path, ["watching"] = _watchedPaths.Count });
                 });
         }
@@ -418,16 +445,33 @@ namespace McpBridge
         private CtrlFunctionMethod DbUnwatch()
         {
             return new CtrlFunctionMethod("db.unwatch",
-                "Remove one db.watch subscription.",
-                new CtrlSchema().Str("path", "The node path as passed to db.watch.", true), false,
+                "Remove one db.watch subscription (pass the same leafNames used for db.watch, if any).",
+                new CtrlSchema()
+                    .Str("path", "The node path as passed to db.watch.", true)
+                    .Strings("leafNames", "The leaf-name filter passed to db.watch, when it was a filtered branch watch."),
+                false,
                 call =>
                 {
                     string path = Str(call.Args, "path");
-                    Client.GetApiDatabaseManager().Unsubscribe(path);
-                    _watchedPaths.RemoveAll(p => string.Equals(p, path, StringComparison.Ordinal));
+
+                    IReadOnlyList<string> leafNames = null;
+                    if (call.Args != null && call.Args["leafNames"] is JsonArray names && names.Count > 0)
+                    {
+                        List<string> list = new();
+                        foreach (JsonNode node in names)
+                            if (node is JsonValue v && v.TryGetValue(out string name) && name.Trim().Length > 0)
+                                list.Add(name.Trim());
+                        leafNames = list.Count > 0 ? list : null;
+                    }
+
+                    Client.GetApiDatabaseManager().Unsubscribe(path, leafNames);
+                    _watchedPaths.RemoveAll(w => WatchKey(w.Path, w.LeafNames) == WatchKey(path, leafNames));
                     call.Reply(new JsonObject { ["ok"] = true, ["path"] = path, ["watching"] = _watchedPaths.Count });
                 });
         }
+
+        private static string WatchKey(string path, IReadOnlyList<string> leafNames) =>
+            leafNames == null || leafNames.Count == 0 ? path : path + "|" + string.Join(",", leafNames);
 
         private CtrlFunctionMethod DialogList()
         {

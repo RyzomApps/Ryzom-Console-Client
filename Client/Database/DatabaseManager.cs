@@ -373,6 +373,7 @@ namespace Client.Database
         }
 
         private readonly Dictionary<string, SubscriptionObserver> _subscriptions = new();
+        private readonly Dictionary<string, SubscriptionObserver> _branchSubscriptions = new();
         private readonly DatabaseBranchObservingHandler _branchObservingHandler = new();
 
         /// <inheritdoc />
@@ -413,6 +414,34 @@ namespace Client.Database
         }
 
         /// <inheritdoc />
+        public bool Subscribe(string path, IReadOnlyList<string> leafNames, Action<string, long> onChange)
+        {
+            if (string.IsNullOrEmpty(path) || onChange == null)
+                return false;
+
+            var normalized = CanonicalPath(path);
+            var key = SubscriptionKey(normalized, leafNames);
+            if (_branchSubscriptions.ContainsKey(key))
+                return false;
+
+            // branch observers live on the branch node; a missing branch is not created here
+            var branch = FindServerNode(normalized) as DatabaseNodeBranch;
+            if (branch == null)
+                return false;
+
+            var observer = new SubscriptionObserver(onChange, _client.GetLogger());
+
+            // deferred branch observer with leaf-name filter, C++ addBranchObserver with
+            // positiveLeafNameFilter (npc_icon.cpp missionStartStopLeavesToMonitor pattern)
+            var handle = _branchObservingHandler.CreateHandle(observer, branch, leafNames);
+            observer.Handle = handle;
+            branch.AddBranchObserver(handle);
+
+            _branchSubscriptions[key] = observer;
+            return true;
+        }
+
+        /// <inheritdoc />
         public bool Unsubscribe(string path)
         {
             if (string.IsNullOrEmpty(path))
@@ -422,6 +451,29 @@ namespace Client.Database
             if (!_subscriptions.Remove(normalized, out var observer))
                 return false;
 
+            RemoveObserverFromNode(observer, normalized);
+            observer.Dispose();
+            return true;
+        }
+
+        /// <inheritdoc />
+        public bool Unsubscribe(string path, IReadOnlyList<string> leafNames)
+        {
+            if (string.IsNullOrEmpty(path))
+                return false;
+
+            var normalized = CanonicalPath(path);
+            if (!_branchSubscriptions.Remove(SubscriptionKey(normalized, leafNames), out var observer))
+                return false;
+
+            RemoveObserverFromNode(observer, normalized);
+            observer.Dispose();
+            return true;
+        }
+
+        /// <summary>Best-effort detach of an observer from the node it was registered on.</summary>
+        private void RemoveObserverFromNode(SubscriptionObserver observer, string normalized)
+        {
             // best effort: nodes may have been pruned or re-synced since Subscribe
             switch (FindServerNode(normalized))
             {
@@ -432,9 +484,15 @@ namespace Client.Database
                     leaf.RemoveObserver(observer, new TextId(normalized));
                     break;
             }
+        }
 
-            observer.Dispose();
-            return true;
+        /// <summary>Dictionary key for a (branch path + leaf-name filter) subscription.</summary>
+        private static string SubscriptionKey(string normalizedPath, IReadOnlyList<string> leafNames)
+        {
+            if (leafNames == null || leafNames.Count == 0)
+                return normalizedPath;
+
+            return normalizedPath + "|" + string.Join(",", leafNames);
         }
 
         /// <inheritdoc />
