@@ -58,6 +58,8 @@ Client methods — run on the main thread (`*` = privileged, trusted content onl
 
 `world.go_to` walks via the optional PathFinder plugin and reports completion through a `world_goto`
 event; `map.view` composes the optional MapData plugin (landmarks, continents) with compass entries.
+`db.watch` takes an optional `leafNames` array for filtered branch watches (e.g. `MISSIONS` +
+`["TITLE","FINISHED","NPC_ALIAS"]`).
 
 ## Events
 
