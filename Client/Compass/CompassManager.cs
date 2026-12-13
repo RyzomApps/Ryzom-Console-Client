@@ -19,7 +19,7 @@ namespace Client.Compass
     public class CompassManager : ICompassManager
     {
         private readonly RyzomClient _client;
-        private readonly List<CompassEntry> _entries = new List<CompassEntry>();
+        private readonly List<CompassEntry> _entries = [];
 
         /// <inheritdoc />
         public event Action OnCompassChanged;

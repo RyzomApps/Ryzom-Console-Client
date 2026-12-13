@@ -102,10 +102,10 @@ namespace Client.Config
         public static bool SendPosition;
 
         // Custom App variables 
-        private static readonly Dictionary<string, object> AppVars = new Dictionary<string, object>();
+        private static readonly Dictionary<string, object> AppVars = new();
 
         // Filtering
-        public static List<Regex> ChatFilters = [
+        public static readonly List<Regex> ChatFilters = [
             new Regex(@" [ \w\(\)]+ invoke[s]* a[n]* \w+ spell on [ \w\(\)]+\."),
             new Regex(@" You are now at full \w+\."),
             new Regex(@" [ \w\(\)]+ is now at full \w+ and no longer needs \w+ recovery spells\."),
@@ -153,7 +153,7 @@ namespace Client.Config
         public static char InternalCmdChar = '/';
 
         // Read : "ID", "R G B A MODE [FX]"
-        public static Dictionary<string, string> SystemInfoColors = new Dictionary<string, string>
+        public static readonly Dictionary<string, string> SystemInfoColors = new()
         {
             // OLD STUFF Here for compatibility
             {"RG", "0   0   0   255 normal"}, // Black to see when there is an error
@@ -197,7 +197,7 @@ namespace Client.Config
             {"R2_INVITE", "0 255 0 255 around"} // Ring invitation
         };
 
-        public static string WebIgMainDomain = "http://app.ryzom.com";
+        public static readonly string WebIgMainDomain = "http://app.ryzom.com";
         public static int WebIgNotifInterval = 10; // time in minutes
         public static List<string> WebIgTrustedDomains = ["app.ryzom.com"];
 
@@ -276,7 +276,7 @@ namespace Client.Config
         {
             // Load embedded default config and adjust line break for the current operating system
             var settingsContents = string.Join(Environment.NewLine,
-                Resources.client.Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.None));
+                Resources.client.Split(LineBreaks, StringSplitOptions.None));
 
             // Write configuration file with current version number
             File.WriteAllText(settingsfile,
@@ -427,19 +427,21 @@ namespace Client.Config
             }
         }
 
+        private static readonly string[] LineBreaks = ["\r\n", "\r", "\n"];
+
         private static string CleanUpArgument(string argValue, bool cleanEndComma = false)
         {
-            if (argValue.EndsWith(";"))
+            if (argValue.EndsWith(';'))
             {
                 argValue = argValue[..^1].Trim();
             }
 
-            if (cleanEndComma && argValue.EndsWith(","))
+            if (cleanEndComma && argValue.EndsWith(','))
             {
                 argValue = argValue[..^1].Trim();
             }
 
-            if (argValue.StartsWith("\"") && argValue.EndsWith("\"") ||
+            if (argValue.StartsWith('"') && argValue.EndsWith('"') ||
                 argValue.StartsWith("'") && argValue.EndsWith("'"))
             {
                 argValue = argValue[1..^1];
