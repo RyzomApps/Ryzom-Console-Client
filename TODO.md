@@ -1,22 +1,22 @@
 # RCC TODO
 
 ## Object model (for multiple client instances in one process)
-- remove all GetInstance() and add a reference to the client
-- non static ClientConfig
-- non static DatabaseManager
-- action factory registry and impulse decode state per connection
-- web transfer thread per client
+- remove all GetInstance() and add a reference to the client *(medium, ~50 call sites in 17 files, mostly mechanical)*
+- non static ClientConfig *(medium-hard, ~140 accesses; risk: core4 tables frozen at type init)*
+- ~~non static DatabaseManager~~ (done: root database per instance)
+- action factory registry and impulse decode state per connection *(easy-medium, half a day)*
+- ~~web transfer thread per client~~ (done)
 
 ## Missing features (not ported from the Ryzom client)
-- ServerToLocalAutoCopy: class is complete but never wired up (inventory/exchange/context menu sync to the local database)
-- Entity observers for mission, team and animal databases
-- Remove entity: deregister database observers on entity removal
-- HLState of creature sheets (lootable / harvestable flags on entities)
-- PacketStamps: latency and retransmission bookkeeping in the connection
-- Long actions cannot be sent to the server (empty pack)
-- UDP datagram fragmentation over the proxied socket
-- Dynamic chat channels are not updated after joining
-- Critical zone proposals: accept/decline commands
+- ServerToLocalAutoCopy: class is complete but never wired up (inventory/exchange/context menu sync to the local database) *(medium: wiring + testing against live DB)*
+- Entity observers for mission, team and animal databases *(medium: needs message handling for those DB trees)*
+- Remove entity: deregister database observers on entity removal *(easy)*
+- HLState of creature sheets (lootable / harvestable flags on entities) *(easy)*
+- PacketStamps: latency and retransmission bookkeeping in the connection *(medium-hard: C++ algorithm port, live-shard validation)*
+- Long actions cannot be sent to the server (empty pack) *(easy-medium: wire format already known from unpack)*
+- UDP datagram fragmentation over the proxied socket *(hard: rarely needed, only for oversized impulses)*
+- Dynamic chat channels are not updated after joining *(medium)*
+- Critical zone proposals: accept/decline commands *(easy: two impulse sends + a command)*
 
 ## Acknowledged gaps (fine as is for a console client)
 - Phrase UI helpers (progression, success table, action regen) — no UI
@@ -24,5 +24,5 @@
 - Core4 ACHIEVEMENTS / TELEPORTER impulses — acknowledged only
 
 ## Housekeeping
-- Remove the large commented-out C++ leftovers (sheet manager, string manager, web transfer, browse handler, user entity)
+- Remove the large commented-out C++ leftovers (sheet manager, string manager, web transfer, browse handler, user entity) *(easy but tedious, several hundred lines)*
 - ~~Save string cache periodically~~ (flush timer, 60 s)
