@@ -19,6 +19,15 @@ namespace Client.Property
     /// <date>2001</date>
     internal class PropertyDecoder
     {
+
+        private readonly API.Logger.ILogger _logger;
+
+        public PropertyDecoder(API.Logger.ILogger logger)
+        {
+            _logger = logger;
+        }
+
+        private API.Logger.ILogger GetLogger() => _logger;
         /// <summary>The entity entries</summary>
         private EntityEntry[] _entities = Array.Empty<EntityEntry>();
 
@@ -118,7 +127,7 @@ namespace Client.Property
                     act.Position[2] = act.Position16[2];
                     _entities[act.Slot].PosIsRelative = true;
                     _entities[act.Slot].PosIsInterior = false;
-                    RyzomClient.LastInstance.GetLogger().Debug($"Relative Pos: {act.Position[0]} {act.Position[1]} {act.Position[2]} Pos16: {act.Position16[0]} {act.Position16[1]} {act.Position16[2]} Date {act.GameCycle}");
+                    GetLogger().Debug($"Relative Pos: {act.Position[0]} {act.Position[1]} {act.Position[2]} Pos16: {act.Position16[0]} {act.Position16[1]} {act.Position16[2]} Date {act.GameCycle}");
                 }
                 else
                 {

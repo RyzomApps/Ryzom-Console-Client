@@ -1,10 +1,10 @@
 # RCC TODO
 
 ## Object model (for multiple client instances in one process)
-- ~~remove all GetInstance() and add a reference to the client~~ *(done: `RyzomClient.LastInstance` transitional accessor at the remaining call sites — loggers, DB nodes, actions/messages; next step is passing the client explicitly into those classes)*
+- ~~remove all GetInstance() and add a reference to the client~~ *(done: no static client accessor remains; loggers, DB nodes, message nodes, actions/decoder, proxy manager and commands all take their client/config/logger explicitly. `ConsoleIO.Channel` is deliberately static — console is a system binding)*
 - ~~non static ClientConfig~~ *(done: instance class with `Load()` / `CreateDefault()`; injected via `RyzomClient.Config`; core4 tables moved to `Inventory.ItemSlotLayout` (static Atys/Core4 constants, selected once per client) and constructor params on `InventoryCategoryForCharacter`/`PhraseCom`/`PhraseSlot`)*
 - ~~non static DatabaseManager~~ (done: root database per instance)
-- action factory registry and impulse decode state per connection *(easy-medium, half a day)*
+- ~~action factory registry and impulse decode state per connection~~ *(done: `ActionFactory` instance per NetworkConnection (process-wide code table + `RegisterBuiltins`); `ImpulseDecoder` instance per connection holding its own last-ack arrays; `ActionBlock` takes the factory)*
 - ~~web transfer thread per client~~ (done)
 
 ## Missing features (not ported from the Ryzom client)

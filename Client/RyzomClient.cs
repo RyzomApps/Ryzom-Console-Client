@@ -121,7 +121,6 @@ namespace Client
 
         private bool _firstConnection = true;
         private DateTime _nextMessageSendTime = DateTime.MinValue;
-        private ChatGroupType _channel = ChatGroupType.Around;
 
         /// <summary>CEntityId::Unknown (entity_id.cpp:35): UNKNOWN_TYPE = 0xFF in the
         /// Type field (bits 16-23 of the 64-bit id). The IOS requires it for every
@@ -152,17 +151,17 @@ namespace Client
         /// </summary>
         public ChatGroupType Channel
         {
-            get => _channel;
+            get => ConsoleIO.Channel;
             set
             {
                 if (value != ChatGroupType.DynChat)
                     DynamicChannelId = UnknownEntityId;
 
-                if (value == _channel)
+                if (value == ConsoleIO.Channel)
                     return;
 
                 Log?.Info($"Chat channel changed to {value}");
-                _channel = value;
+                ConsoleIO.Channel = value;
             }
         }
 
@@ -329,13 +328,6 @@ namespace Client
         public ClientConfig Config { get; }
 
         /// <summary>
-        /// The client instance created by the last constructor call. Transitional accessor for
-        /// code not yet receiving the config as a dependency (loggers, DB nodes, actions);
-        /// removed when those take their client/config reference explicitly.
-        /// </summary>
-        public static RyzomClient LastInstance { get; private set; }
-
-        /// <summary>
         /// Starts the main client with default settings (no INI file).
         /// </summary>
         public RyzomClient(bool autoStart = true)
@@ -354,7 +346,6 @@ namespace Client
             ExitCleanUp.Add(delegate { PerformInternalCommand("quit", out _); });
             ExitCleanUp.Add(OnDisconnect);
 
-            LastInstance = this;
             _clientThread = CurrentThread;
 
             Plugins = new PluginManager(this);
@@ -1023,21 +1014,19 @@ namespace Client
         /// </summary>
         private bool ValidateCharacterName(string name, int slot, string action)
         {
-            var ryzomClient = RyzomClient.LastInstance;
-
-            ryzomClient.GetNetworkManager().CharNameValidArrived = false;
+            GetNetworkManager().CharNameValidArrived = false;
 
             // Execute the action handler to validate the name
             GetActionHandlerManager().RunActionHandler("ask_valid_name", null, $"name={name}");
 
             // Wait for the validation response
-            if (!ryzomClient.GetNetworkManager().CharNameValidArrived)
+            if (!GetNetworkManager().CharNameValidArrived)
             {
-                ryzomClient.GetNetworkManager().Update(); // keep updating until we get the response
+                GetNetworkManager().Update(); // keep updating until we get the response
             }
 
             // Check if the name is valid
-            return ryzomClient.GetNetworkManager().CharNameValid;
+            return GetNetworkManager().CharNameValid;
         }
 
         /// <summary>

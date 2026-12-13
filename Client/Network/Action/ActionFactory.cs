@@ -12,20 +12,48 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 
+using API.Logger;
+
 namespace Client.Network.Action
 {
     /// <summary>
     /// Factory for actions - unpacking actions from streams and registering them
     /// </summary>
-    public static class ActionFactory
+    /// <summary>
+    /// Creates and packs actions from the registered code table. The registry is process-wide
+    /// (built once at startup); each connection owns one factory instance so its warnings go
+    /// to that client's logger.
+    /// </summary>
+    public class ActionFactory
     {
-        public static Dictionary<ActionCode, KeyValuePair<Type, ActionBase>> RegisteredAction =
+        private static readonly Dictionary<ActionCode, KeyValuePair<Type, ActionBase>> RegisteredAction =
             new Dictionary<ActionCode, KeyValuePair<Type, ActionBase>>();
+
+        /// <summary>Register the built-in action codes (idempotent).</summary>
+        public static void RegisterBuiltins(ILogger logger)
+        {
+            RegisterAction(ActionCode.ActionGenericCode, typeof(ActionGeneric), logger);
+            RegisterAction(ActionCode.ActionDisconnectionCode, typeof(ActionDisconnection), logger);
+            RegisterAction(ActionCode.ActionGenericMultiPartCode, typeof(ActionGenericMultiPart), logger);
+            RegisterAction(ActionCode.ActionPositionCode, typeof(ActionPosition), logger);
+            RegisterAction(ActionCode.ActionSint64, typeof(ActionLong), logger);
+            RegisterAction(ActionCode.ActionTargetSlotCode, typeof(ActionTargetSlot), logger);
+        }
+
+        private readonly ILogger _logger;
+
+        /// <summary>Logger of the owning connection (for action warnings).</summary>
+        public ILogger Logger => _logger;
+
+        public ActionFactory(ILogger logger)
+        {
+            _logger = logger;
+        }
 
         /// <summary>
         /// upacks an action from a stream - using the right action type
         /// </summary>
-        public static ActionBase Unpack(BitMemoryStream message)
+        public ActionBase Unpack(BitMemoryStream message)
         {
             ActionBase action = null;
 
@@ -53,7 +81,7 @@ namespace Client.Network.Action
 
                 if (action == null)
                 {
-                    RyzomClient.LastInstance.GetLogger().Warn($"Unpacking an action with unknown code, skip it ({code})");
+                    _logger.Warn($"Unpacking an action with unknown code, skip it ({code})");
                 }
                 else
                 {
@@ -67,11 +95,11 @@ namespace Client.Network.Action
         /// <summary>
         /// creates instances of an action based on the given action code
         /// </summary>
-        internal static ActionBase Create(byte slot, ActionCode code)
+        public ActionBase Create(byte slot, ActionCode code)
         {
             if (!RegisteredAction.ContainsKey(code))
             {
-                RyzomClient.LastInstance.GetLogger().Warn($"CActionFactory::create() try to create an unknown action ({code})");
+                _logger.Warn($"CActionFactory::create() try to create an unknown action ({code})");
                 return null;
             }
 
@@ -104,7 +132,7 @@ namespace Client.Network.Action
         /// <summary>
         /// removes an action from the registered actions
         /// </summary>
-        public static void Remove(ActionBase action)
+        public void Remove(ActionBase action)
         {
             if (action != null)
             {
@@ -116,7 +144,7 @@ namespace Client.Network.Action
         /// Return the size IN BITS, not in bytes
         /// If you change this size, please update IMPULSE_ACTION_HEADER_SIZE in the front-end
         /// </summary>
-        public static int Size(ActionBase action)
+        public int Size(ActionBase action)
         {
             // Warning: when calculating bit sizes, don't forget to multiply sizeof by 8
             int headerBitSize;
@@ -136,23 +164,23 @@ namespace Client.Network.Action
         /// <summary>
         /// adds an action to the registered actions
         /// </summary>
-        internal static void RegisterAction(ActionCode code, Type creator)
+        private static void RegisterAction(ActionCode code, Type creator, ILogger logger)
         {
             if (!typeof(ActionBase).IsAssignableFrom(creator))
             {
-                RyzomClient.LastInstance.GetLogger().Warn($"ActionBase is not assignable from creator {creator}");
+                logger.Warn($"ActionBase is not assignable from creator {creator}");
                 return;
             }
 
             if ((int)code >= 256)
             {
-                RyzomClient.LastInstance.GetLogger().Warn($"Cannot register action code {code} because it exceeds 255");
+                logger.Warn($"Cannot register action code {code} because it exceeds 255");
                 return;
             }
 
             if (RegisteredAction.ContainsKey(code))
             {
-                RyzomClient.LastInstance.GetLogger().Warn($"The code {code} already registered in the CActionFactory");
+                logger.Warn($"The code {code} already registered in the CActionFactory");
             }
             else
             {
@@ -164,7 +192,7 @@ namespace Client.Network.Action
         /// Pack an action to a bit stream. Set transmitTimestamp=true for server-->client,
         /// false for client-->server. If true, set the current gamecycle.
         /// </summary>
-        public static void Pack(ActionBase action, BitMemoryStream message)
+        public void Pack(ActionBase action, BitMemoryStream message)
         {
             if ((int)action.Code < 4)
             {
@@ -189,7 +217,7 @@ namespace Client.Network.Action
         // Create the action from a property code, fills property index and fill the internal propindex if needed
         // (it assumes the frontend and the client have the same mapping property/propindex).
         // </summary>
-        internal static ActionBase CreateByPropIndex(byte slot, byte propIndex)
+        public ActionBase CreateByPropIndex(byte slot, byte propIndex)
         {
             ActionBase action;
 

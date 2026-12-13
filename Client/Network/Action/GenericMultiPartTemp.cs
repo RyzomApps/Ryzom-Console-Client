@@ -56,7 +56,7 @@ namespace Client.Network.Action
             // check if the block was already received
             if (_blockReceived[agmp.Part])
             {
-                RyzomClient.LastInstance.GetLogger()?.Debug("CLMPNET: This part is already received, discard it");
+                networkConnection.Client.GetLogger()?.Debug("CLMPNET: This part is already received, discard it");
                 return;
             }
 

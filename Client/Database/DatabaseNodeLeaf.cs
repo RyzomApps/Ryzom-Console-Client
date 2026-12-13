@@ -46,8 +46,9 @@ namespace Client.Database
         /// <summary>
         /// constructor
         /// </summary>
-        public DatabaseNodeLeaf(string name)
+        public DatabaseNodeLeaf(string name, API.Logger.ILogger logger)
         {
+            Logger = logger;
             _name = name;
         }
 
@@ -74,7 +75,7 @@ namespace Client.Database
                         }
                         else
                         {
-                            RyzomClient.LastInstance.GetLogger().Warn($"CCDBNodeLeaf::init : property is an INT and should be between [1,64] but it is {nbBit} bit(s).");
+                            Logger.Warn($"CCDBNodeLeaf::init : property is an INT and should be between [1,64] but it is {nbBit} bit(s).");
                             _type = EPropType.UNKNOWN;
                         }
 
@@ -91,7 +92,7 @@ namespace Client.Database
                         }
                         else
                         {
-                            RyzomClient.LastInstance.GetLogger().Warn(
+                            Logger.Warn(
                                 $"CCDBNodeLeaf::init : property is an SINT and should be between [1,64] but it is {nbBit} bit(s).");
                             _type = EPropType.UNKNOWN;
                         }
@@ -113,7 +114,7 @@ namespace Client.Database
                         // ELSE type unknown.
                         else
                         {
-                            RyzomClient.LastInstance.GetLogger().Warn($"CCDBNodeLeaf::init : type '{type}' is unknown.");
+                            Logger.Warn($"CCDBNodeLeaf::init : type '{type}' is unknown.");
                             _type = EPropType.UNKNOWN;
                         }
 
@@ -194,7 +195,7 @@ namespace Client.Database
             }
             else
             {
-                RyzomClient.LastInstance.GetLogger().Warn($"CCDBNodeLeaf::readDelta : Property Type Unknown ('{(uint)_type}') -> not serialized.");
+                Logger.Warn($"CCDBNodeLeaf::readDelta : Property Type Unknown ('{(uint)_type}') -> not serialized.");
             }
         }
 

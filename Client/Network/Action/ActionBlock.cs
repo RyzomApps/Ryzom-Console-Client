@@ -22,11 +22,14 @@ namespace Client.Network.Action
         public int FirstPacket;
         public bool Success;
 
+        private readonly ActionFactory _actionFactory;
+
         /// <summary>
-        /// Constructor
+        /// Constructor (factory from the owning connection)
         /// </summary>
-        public ActionBlock()
+        public ActionBlock(ActionFactory actionFactory)
         {
+            _actionFactory = actionFactory;
             Cycle = 0;
             FirstPacket = 0;
             Success = true;
@@ -38,7 +41,7 @@ namespace Client.Network.Action
         public void Serial(BitMemoryStream msg)
         {
             if (!msg.IsReading() && Cycle == 0)
-                RyzomClient.LastInstance.GetLogger()?.Warn($"Packing action block ({Actions.Count} actions) with unset date");
+                _actionFactory.Logger?.Warn($"Packing action block ({Actions.Count} actions) with unset date");
 
             msg.Serial(ref Cycle);
 
@@ -57,11 +60,11 @@ namespace Client.Network.Action
 
                     try
                     {
-                        action = ActionFactory.Unpack(msg);
+                        action = _actionFactory.Unpack(msg);
                     }
                     catch (Exception e)
                     {
-                        RyzomClient.LastInstance.GetLogger()?.Warn($"ActionBase block upacking failed: {e.Message}");
+                        _actionFactory.Logger?.Warn($"ActionBase block upacking failed: {e.Message}");
                         action = null;
                     }
 
@@ -83,13 +86,13 @@ namespace Client.Network.Action
                 for (i = 0; i < num; ++i)
                 {
                     var msgPosBefore = msg.GetPosInBit();
-                    ActionFactory.Pack(Actions[i], msg);
+                    _actionFactory.Pack(Actions[i], msg);
                     var msgPosAfter = msg.GetPosInBit();
 
-                    var actionSize = ActionFactory.Size(Actions[i]);
+                    var actionSize = _actionFactory.Size(Actions[i]);
 
                     if (actionSize < msgPosAfter - msgPosBefore)
-                        RyzomClient.LastInstance.GetLogger()?.Warn(
+                        _actionFactory.Logger?.Warn(
                             $"ActionBase {Actions[i].Code} declares a lower size ({actionSize} bits) from what it actually serialises ({msgPosAfter - msgPosBefore} bits)");
 
                     //sprintf(cat, " %d(%d bits)", Actions[i]->Code, Actions[i]->size());

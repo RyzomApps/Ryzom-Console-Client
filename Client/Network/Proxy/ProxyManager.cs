@@ -27,13 +27,13 @@ namespace Client.Network.Proxy
         /// <param name="logger">Logger for logging information.</param>
         /// <param name="address">The destination address to connect through the proxy.</param>
         /// <returns>A Socket object if a working SOCKS5 UDP proxy is found; otherwise, an exception is thrown.</returns>
-        public static UdpSocketProxied GetSocks5ProxyUdp(ILogger logger, string address)
+        public static UdpSocketProxied GetSocks5ProxyUdp(ClientConfig config, ILogger logger, string address)
         {
             List<Thread> currentThreads = [];
             workingSocks5ProxyUdp = null;
 
             // Download and open the proxies file to read from.
-            var proxies = DownloadProxyList(RyzomClient.LastInstance.Config, RyzomClient.LastInstance.GetLogger()).Where(hostString => (hostString.Trim().Length != 0 && !hostString.Trim().StartsWith("#") && IPAddress.TryParse(hostString.Split(':')[0], out _))).ToList();
+            var proxies = DownloadProxyList(config, logger).Where(hostString => (hostString.Trim().Length != 0 && !hostString.Trim().StartsWith("#") && IPAddress.TryParse(hostString.Split(':')[0], out _))).ToList();
             proxies.Shuffle();
 
             //var rnd = new Random(DateTime.Now.Millisecond);
@@ -84,13 +84,13 @@ namespace Client.Network.Proxy
         /// <param name="logger">Logger for logging information.</param>
         /// <param name="address">The destination address to connect through the proxy.</param>
         /// <returns>A Socket object if a working SOCKS5 TCP proxy is found; otherwise, an exception is thrown.</returns>
-        public static Socket GetSocks5ProxyTcp(ILogger logger, string destAddress)
+        public static Socket GetSocks5ProxyTcp(ClientConfig config, ILogger logger, string destAddress)
         {
             List<Thread> currentThreads = [];
             workingSocks5ProxyTcp = null;
 
             // Download and open the proxies file to read from.
-            var proxies = DownloadProxyList(RyzomClient.LastInstance.Config, RyzomClient.LastInstance.GetLogger()).Where(proxy => proxy.Trim().Length != 0 && !proxy.Trim().StartsWith('#') && IPAddress.TryParse(proxy.Split(':')[0], out _)).ToList();
+            var proxies = DownloadProxyList(config, logger).Where(proxy => proxy.Trim().Length != 0 && !proxy.Trim().StartsWith('#') && IPAddress.TryParse(proxy.Split(':')[0], out _)).ToList();
             proxies.Shuffle();
 
             //var rnd = new Random(DateTime.Now.Millisecond);

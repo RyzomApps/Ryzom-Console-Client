@@ -34,11 +34,15 @@ namespace Client.Messages
 
         public uint Value;
 
+        /// <summary>Logger inherited from the root node (the message header manager).</summary>
+        private readonly API.Logger.ILogger _logger;
+
         /// <summary>
         /// Constructor that copies its settings from a xml Node
         /// </summary>
-        public MessageNode(XmlElement xmlNode, uint value)
+        public MessageNode(XmlElement xmlNode, uint value, API.Logger.ILogger logger)
         {
+            _logger = logger;
             Nodes = new List<MessageNode>();
             NodesByName = new Dictionary<string, MessageNode>();
 
@@ -111,7 +115,7 @@ namespace Client.Messages
                                     else if (numBits == 64)
                                         Format.Add(new MessageField(MessageFieldType.Sint64, numBits));
                                     else
-                                        RyzomClient.LastInstance.GetLogger()?.Warn(
+                                        _logger?.Warn(
                                             "Can't use sint in format with other size than 8, 16, 32 or 64");
                                 }
 
@@ -174,7 +178,7 @@ namespace Client.Messages
                     if (xmlChild.NodeType != XmlNodeType.Element) break;
 
                     // create a node from the child xml node
-                    var child = new MessageNode((XmlElement)xmlChild, childValue);
+                    var child = new MessageNode((XmlElement)xmlChild, childValue, _logger);
 
                     // check node doesn't exist yet in parent
                     if (!NodesByName.ContainsKey(child.Name))
@@ -186,7 +190,7 @@ namespace Client.Messages
                     }
                     else
                     {
-                        RyzomClient.LastInstance.GetLogger()?.Debug(
+                        _logger?.Debug(
                             $"Child '{child.Name}' in node '{Name}' already exists, unable to add it");
                         // delete child;
                     }
@@ -212,7 +216,7 @@ namespace Client.Messages
 
                 if (!node.NodesByName.ContainsKey(sub))
                 {
-                    RyzomClient.LastInstance.GetLogger()?.Warn($"Couldn't select node '{sub}', not found in parent '{node.Name}'");
+                    _logger?.Warn($"Couldn't select node '{sub}', not found in parent '{node.Name}'");
                     return null;
                 }
 
@@ -241,13 +245,13 @@ namespace Client.Messages
 
                 if (node.NbBits == 0)
                 {
-                    RyzomClient.LastInstance.GetLogger()?.Warn($"Couldn't select node '{sub}', parent '{node.Name}' has no bit per child");
+                    _logger?.Warn($"Couldn't select node '{sub}', parent '{node.Name}' has no bit per child");
                     return null;
                 }
 
                 if (!node.NodesByName.ContainsKey(sub))
                 {
-                    RyzomClient.LastInstance.GetLogger()?.Warn($"Couldn't select node '{sub}', not found in parent '{node.Name}'");
+                    _logger?.Warn($"Couldn't select node '{sub}', not found in parent '{node.Name}'");
                     return null;
                 }
 
@@ -278,7 +282,7 @@ namespace Client.Messages
 
                 if (index >= node.Nodes.Count)
                 {
-                    RyzomClient.LastInstance.GetLogger()?.Debug(
+                    _logger?.Debug(
                         $"Couldn't select node from stream, invalid index {index} in parent '{node.Name}'");
                     return null;
                 }

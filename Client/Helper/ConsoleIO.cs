@@ -412,11 +412,14 @@ namespace Client.Helper
         /// <summary>
         /// Output the custom prefix to the console
         /// </summary>
+        /// <summary>Chat channel the console prefix shows (set by the client on channel change).</summary>
+        public static API.Chat.ChatGroupType Channel { get; set; } = API.Chat.ChatGroupType.Around;
+
         public static void WritePrefix()
         {
             const string sepStart = "<";
             const string sepEnd = "> ";
-            var prefix = RyzomClient.LastInstance.Channel.ToString();
+            var prefix = Channel.ToString();
 
             _prefixLength = sepStart.Length + prefix.Length + sepEnd.Length;
 
@@ -431,7 +434,7 @@ namespace Client.Helper
             try
             {
                 if (!BasicIoNoColor)
-                    Console.ForegroundColor = ChatColor.GetConsoleColorFromMinecraftColor(ChatColor.GetMinecraftColorForChatGroupType(RyzomClient.LastInstance.Channel)[1]);
+                    Console.ForegroundColor = ChatColor.GetConsoleColorFromMinecraftColor(ChatColor.GetMinecraftColorForChatGroupType(Channel)[1]);
             }
             catch
             {

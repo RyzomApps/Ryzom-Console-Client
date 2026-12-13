@@ -647,7 +647,7 @@ namespace Client.Entity
             }
             else
             {
-                _entityName = RyzomClient.LastInstance.GetStringManager().GetLocalizedName(_entityName);
+                _entityName = _client.GetStringManager().GetLocalizedName(_entityName);
             }
         }
     }

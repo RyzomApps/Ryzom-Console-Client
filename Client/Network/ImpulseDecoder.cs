@@ -10,29 +10,40 @@ using Client.Network.Action;
 using Client.Stream;
 using System.Collections.Generic;
 
+using API.Logger;
+
 namespace Client.Network
 {
     /// <summary>
     /// Interpretation of actions deserialized from a stream
     /// </summary>
-    internal static class ImpulseDecoder
+    /// <summary>
+    /// Unpacks the action blocks of a received packet. Per-connection: each NetworkConnection
+    /// owns one decoder holding its own last-ack bookkeeping and action factory.
+    /// </summary>
+    internal class ImpulseDecoder
     {
-        private static readonly int[] LastAck0 = new int[1];
-        private static readonly int[] LastAck1 = new int[2];
-        private static readonly int[] LastAck2 = new int[4];
+        private readonly int[] LastAck0 = new int[1];
+        private readonly int[] LastAck1 = new int[2];
+        private readonly int[] LastAck2 = new int[4];
+
+        private readonly ILogger _logger;
+        private readonly Action.ActionFactory _actionFactory;
 
         /// <summary>
         /// Constructor
         /// </summary>
-        static ImpulseDecoder()
+        public ImpulseDecoder(ILogger logger, Action.ActionFactory actionFactory)
         {
+            _logger = logger;
+            _actionFactory = actionFactory;
             Reset();
         }
 
         /// <summary>
         /// Clear the decoder for a new incoming packet
         /// </summary>
-        public static void Reset()
+        public void Reset()
         {
             uint i;
             for (i = 0; i < 1; ++i) LastAck0[i] = -1;
@@ -43,7 +54,7 @@ namespace Client.Network
         /// <summary>
         /// Unpacking actions from a stream and calling the corresponding impusions
         /// </summary>
-        public static void Decode(BitMemoryStream inbox, int receivedPacket, int receivedAck, int nextSentPacket,
+        public void Decode(BitMemoryStream inbox, int receivedPacket, int receivedAck, int nextSentPacket,
             List<ActionBase> actions)
         {
             uint level;
@@ -92,7 +103,7 @@ namespace Client.Network
                     }
 
                     ++num;
-                    var action = ActionFactory.Unpack(inbox);
+                    var action = _actionFactory.Unpack(inbox);
 
                     if (action == null)
                     {
@@ -102,18 +113,18 @@ namespace Client.Network
                     if (keep)
                     {
                         actions.Add(action);
-                        RyzomClient.LastInstance.GetLogger()?.Debug($"ImpulseDecoder: received new impulsion {action.Code} (len={ActionFactory.Size(action)}) at level {level} (channel {channel})");
+                        _logger?.Debug($"ImpulseDecoder: received new impulsion {action.Code} (len={_actionFactory.Size(action)}) at level {level} (channel {channel})");
                     }
                     else
                     {
-                        RyzomClient.LastInstance.GetLogger()?.Debug($"ImpulseDecoder: discarded action {action.Code} (len={ActionFactory.Size(action)}) at level {level} (channel {channel})");
-                        ActionFactory.Remove(action);
+                        _logger?.Debug($"ImpulseDecoder: discarded action {action.Code} (len={_actionFactory.Size(action)}) at level {level} (channel {channel})");
+                        _actionFactory.Remove(action);
                     }
                 }
 
                 if (checkOnce)
                 {
-                    RyzomClient.LastInstance.GetLogger()?.Debug($"ImpulseDecoder: at level {level} (channel {channel}), {num} actions{(keep ? "" : " (discarded)")} (ReceivedAck={receivedAck}/lastAck={lastAck}/nextSentPacket={nextSentPacket})");
+                    _logger?.Debug($"ImpulseDecoder: at level {level} (channel {channel}), {num} actions{(keep ? "" : " (discarded)")} (ReceivedAck={receivedAck}/lastAck={lastAck}/nextSentPacket={nextSentPacket})");
                 }
             }
         }

@@ -118,6 +118,9 @@ namespace Client.Network
 
         public NetworkConnection GetNetworkConnection() => _networkConnection;
 
+        /// <summary>Owner client of this manager.</summary>
+        public RyzomClient GetClient() => _client;
+
         public StringManager GetStringManager() => _stringManager;
 
         public DatabaseManager GetDatabaseManager() => _databaseManager;
@@ -156,7 +159,7 @@ namespace Client.Network
             _botChatManager = client.GetBotChatManager();
             _compassManager = client.GetCompassManager();
 
-            _messageHeaderManager = new GenericMessageHeaderManager();
+            _messageHeaderManager = new GenericMessageHeaderManager(client.GetLogger());
             _chatManager = new ChatManager(this);
             _entitiesManager = new EntityManager(client);
 

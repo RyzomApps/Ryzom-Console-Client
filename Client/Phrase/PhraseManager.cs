@@ -653,7 +653,7 @@ namespace Client.Phrase
             }
             else
             {
-                RyzomClient.LastInstance.GetLogger().Warn($"<CCDBSynchronised::write> can't write {fileName} : the database has not been initialized");
+                _client.GetLogger().Warn($"<CCDBSynchronised::write> can't write {fileName} : the database has not been initialized");
             }
         }
 

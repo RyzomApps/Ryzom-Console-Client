@@ -37,6 +37,9 @@ namespace Client.Database
 
         internal DatabaseNodeBranch _parent;
 
+        /// <summary>Logger of the database tree (set by the root node's owner, inherited on SetParent).</summary>
+        internal API.Logger.ILogger Logger;
+
         /// <summary>
         /// is the branch an atomic group, or is the leaf a member of an atomic group
         /// </summary>
@@ -95,7 +98,7 @@ namespace Client.Database
         /// <summary>
         /// Inform a database node of its parenthood
         /// </summary>
-        internal virtual void SetParent(DatabaseNodeBranch parent) { _parent = parent; }
+        internal virtual void SetParent(DatabaseNodeBranch parent) { _parent = parent; Logger = parent?.Logger; }
 
         /// <summary>
         /// Get a database node . Create it if it does not exist yet
@@ -166,4 +169,4 @@ namespace Client.Database
             }
         }
     }
-}
+}

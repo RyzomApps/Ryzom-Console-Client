@@ -37,7 +37,7 @@ namespace Client.Commands
                 return true;
             }
 
-            if (!RyzomClient.LastInstance.Config.SendPosition)
+            if (!ryzomClient.Config.SendPosition)
             {
                 responseMsg = "LookAt requires SendPosition to be enabled (see sendposition in the config).";
                 return true;

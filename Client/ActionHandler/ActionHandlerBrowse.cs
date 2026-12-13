@@ -88,7 +88,7 @@ public class ActionHandlerBrowse(IClient client) : ActionHandlerBase(client)
 
             if (localizePage)
             {
-                urls = urls.Replace("_wk.", $"_{RyzomClient.LastInstance.Config.LanguageCode}.");
+                urls = urls.Replace("_wk.", $"_{((RyzomClient)_client).Config.LanguageCode}.");
             }
 
             // Browse the url

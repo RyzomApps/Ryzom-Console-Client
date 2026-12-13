@@ -39,7 +39,7 @@ namespace Client.Commands
                 return false;
             }
 
-            if (!url.StartsWith("http://") && !url.StartsWith("https://")) url = $"{RyzomClient.LastInstance.Config.WebIgMainDomain}/{url.Replace(" ", "/index.php?")}";
+            if (!url.StartsWith("http://") && !url.StartsWith("https://")) url = $"{ryzomClient.Config.WebIgMainDomain}/{url.Replace(" ", "/index.php?")}";
 
             //ryzomClient.GetActionHandlerManager().GetActionHandler("browse").Execute(this, url);
             responseMsg = $"Browsing {url}...";

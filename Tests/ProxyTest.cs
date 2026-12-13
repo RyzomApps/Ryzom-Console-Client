@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Net;
 using Client;
 using Client.Network;
@@ -57,7 +57,7 @@ namespace Tests
         {
             var client = new RyzomClient(false);
 
-            var _socks5Socket = ProxyManager.GetSocks5ProxyTcp(client.GetLogger(), "arma.ryzom.com:80");
+            var _socks5Socket = ProxyManager.GetSocks5ProxyTcp(client.Config, client.GetLogger(), "arma.ryzom.com:80");
 
             var requestStr = "GET https://arma.ryzom.com HTTP/1.1\r\n" +
             "Host: arma.ryzom.com\r\n" +

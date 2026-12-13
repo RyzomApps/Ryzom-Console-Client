@@ -52,7 +52,7 @@ namespace Client.Network
                 //try
                 //{
 
-                var socket = ProxyManager.GetSocks5ProxyTcp(null, config.StartupHost);
+                var socket = ProxyManager.GetSocks5ProxyTcp(client.Config, client.GetLogger(), config.StartupHost);
 
                 client.GetLogger().Info($"Using proxy server '{socket.RemoteEndPoint}' to login.");
 

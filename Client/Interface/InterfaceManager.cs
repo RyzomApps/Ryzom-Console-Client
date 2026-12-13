@@ -119,7 +119,7 @@ namespace Client.Interface
                 file.Load(fileName);
 
                 // Parse the parser output!!!
-                var localNode = new DatabaseNodeBranch("LOCAL");
+                var localNode = new DatabaseNodeBranch("LOCAL", _client.GetLogger());
                 localNode.Init(file.DocumentElement, null);
                 _databaseManager.GetRootDb().AttachChild(localNode, "LOCAL");
 

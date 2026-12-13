@@ -63,7 +63,13 @@ namespace Client.Network
         /// </summary>
         private readonly List<PropertyChange> _changes = new List<PropertyChange>();
 
-        private readonly PropertyDecoder _propertyDecoder = new PropertyDecoder();
+        private readonly PropertyDecoder _propertyDecoder;
+
+        /// <summary>Per-connection action factory (registry is process-wide).</summary>
+        private readonly ActionFactory _actionFactory;
+
+        /// <summary>Per-connection impulse decoder (last-ack bookkeeping).</summary>
+        private readonly ImpulseDecoder _impulseDecoder;
 
         #region Login Variables
 
@@ -322,6 +328,12 @@ namespace Client.Network
         /// </summary>
         internal PropertyDecoder GetPropertyDecoder() { return _propertyDecoder; }
 
+        /// <summary>Owning client instance.</summary>
+        public RyzomClient Client => _client;
+
+        /// <summary>Per-connection action factory.</summary>
+        internal ActionFactory GetActionFactory() => _actionFactory;
+
         /// <summary>
         /// Get the changes since last clear
         /// </summary>
@@ -355,6 +367,9 @@ namespace Client.Network
         /// </summary>
         public NetworkConnection(RyzomClient client)
         {
+            _propertyDecoder = new PropertyDecoder(client.GetLogger());
+            _actionFactory = new ActionFactory(client.GetLogger());
+            _impulseDecoder = new ImpulseDecoder(client.GetLogger(), _actionFactory);
             _connectionState = ConnectionState.NotInitialized;
 
             _client = client;
@@ -380,12 +395,7 @@ namespace Client.Network
 
             if (!_registered)
             {
-                ActionFactory.RegisterAction(ActionCode.ActionGenericCode, typeof(ActionGeneric));
-                ActionFactory.RegisterAction(ActionCode.ActionDisconnectionCode, typeof(ActionDisconnection));
-                ActionFactory.RegisterAction(ActionCode.ActionGenericMultiPartCode, typeof(ActionGenericMultiPart));
-                ActionFactory.RegisterAction(ActionCode.ActionPositionCode, typeof(ActionPosition));
-                ActionFactory.RegisterAction(ActionCode.ActionSint64, typeof(ActionLong));
-                ActionFactory.RegisterAction(ActionCode.ActionTargetSlotCode, typeof(ActionTargetSlot));
+                ActionFactory.RegisterBuiltins(_client.GetLogger());
 
                 _registered = true;
             }
@@ -487,7 +497,7 @@ namespace Client.Network
                 {
                     _client.GetLogger().Info("§eTrying to find a working UDP proxy. This could take a moment...");
 
-                    _connection = ProxyManager.GetSocks5ProxyUdp(null, _frontendAddress);
+                    _connection = ProxyManager.GetSocks5ProxyUdp(_client.Config, _client.GetLogger(), _frontendAddress);
                     ProxyCountry = ((UdpSocketProxied)_connection).HostName; //IpInfoIo.GetUserCountryByIp(((UdpSocketProxied)_connection).HostName);
 
                     _client.GetLogger().Info($"Using proxy server '{((UdpSocketProxied)_connection).HostName}' for the game data.");
@@ -840,7 +850,7 @@ namespace Client.Network
 
                         _changes.Add(new PropertyChange(0, (byte)PropertyType.ConnectionReady));
 
-                        ImpulseDecoder.Reset();
+                        _impulseDecoder.Reset();
 
                         ReceiveNormalMessage(msgin);
 
@@ -1086,7 +1096,7 @@ namespace Client.Network
             _client.GetLogger().Debug($"{msgin}");
 
             var actions = new List<ActionBase>();
-            ImpulseDecoder.Decode(msgin, _currentReceivedNumber, _lastReceivedAck, _currentSendNumber, actions);
+            _impulseDecoder.Decode(msgin, _currentReceivedNumber, _lastReceivedAck, _currentSendNumber, actions);
 
             // we can now remove all old action that are acked
             while (_actions.Count != 0 && _actions[0].FirstPacket != 0 && _actions[0].FirstPacket <= _lastReceivedAck)
@@ -1139,7 +1149,7 @@ namespace Client.Network
                         break;
                 }
 
-                ActionFactory.Remove(action);
+                _actionFactory.Remove(action);
             }
 
             // Decode the visual properties
@@ -1220,7 +1230,7 @@ namespace Client.Network
 
                     if (currentNode.A().BranchHasPayload)
                     {
-                        var ap = (ActionPosition)ActionFactory.Create(slot, ActionCode.ActionPositionCode);
+                        var ap = (ActionPosition)_actionFactory.Create(slot, ActionCode.ActionPositionCode);
 
                         ap.Unpack(msgin);
                         _propertyDecoder.Receive(_currentReceivedNumber, ap);
@@ -1252,7 +1262,7 @@ namespace Client.Network
 
                         var interior = ap.Interior;
 
-                        ActionFactory.Remove(ap);
+                        _actionFactory.Remove(ap);
 
                         // TODO: Statistical prediction of time before next position update: set PredictedInterval
 
@@ -1274,7 +1284,7 @@ namespace Client.Network
 
                         if (currentNode.A().BranchHasPayload)
                         {
-                            var ac = (ActionLong)ActionFactory.CreateByPropIndex(slot, (byte)PropertyType.Orientation);
+                            var ac = (ActionLong)_actionFactory.CreateByPropIndex(slot, (byte)PropertyType.Orientation);
                             ac.Unpack(msgin);
 
                             // Process orientation
@@ -1291,7 +1301,7 @@ namespace Client.Network
                                 _client.Log.Debug($"CLIENT: recvd property {(byte)PropertyType.Orientation}u ({PropertyType.Orientation}) for slot {(ushort)slot}u, date {timestamp} L {loop}");
                             }
 
-                            ActionFactory.Remove(ac);
+                            _actionFactory.Remove(ac);
                         }
 
                         VisualPropertyNodeClient.SlotContext.NetworkConnection = this;
@@ -1691,7 +1701,7 @@ namespace Client.Network
 
                     for (i = 0; i < block.Actions.Count; ++i)
                     {
-                        bitSize += ActionFactory.Size(block.Actions[i]);
+                        bitSize += _actionFactory.Size(block.Actions[i]);
 
                         if (bitSize >= 480 * 8)
                             break;
@@ -1703,7 +1713,7 @@ namespace Client.Network
                         _client.GetLogger().Debug($"Postponing {block.Actions.Count - i} actions exceeding max size in block {cycle} (block size is {bitSize} bits long)");
 
                         // allocate a new block
-                        var newBlock = new ActionBlock();
+                        var newBlock = new ActionBlock(_actionFactory);
                         _actions.Add(newBlock);
 
                         // reset block stamp
@@ -1929,7 +1939,7 @@ namespace Client.Network
         {
             if (_actions.Count == 0 || _actions[^1].Cycle != 0)
             {
-                _actions.Add(new ActionBlock());
+                _actions.Add(new ActionBlock(_actionFactory));
             }
 
             _actions[^1].Actions.Add(action);
@@ -1942,13 +1952,13 @@ namespace Client.Network
         {
             const int maxImpulseBitSize = 230 * 8;
 
-            var ag = (ActionGeneric)ActionFactory.Create(Constants.InvalidSlot, ActionCode.ActionGenericCode);
+            var ag = (ActionGeneric)_actionFactory.Create(Constants.InvalidSlot, ActionCode.ActionGenericCode);
 
             if (ag == null) //TODO: ryzom: see that with oliver...
                 return;
 
             var bytelen = msg.Length;
-            var impulseMinBitSize = ActionFactory.Size(ag);
+            var impulseMinBitSize = _actionFactory.Size(ag);
             var impulseBitSize = impulseMinBitSize + (4 + bytelen) * 8;
 
             if (impulseBitSize < maxImpulseBitSize)
@@ -1959,11 +1969,11 @@ namespace Client.Network
             else
             {
                 ActionBase casted = ag;
-                ActionFactory.Remove(casted);
+                _actionFactory.Remove(casted);
 
                 // MultiPart impulsion
-                var agmp = (ActionGenericMultiPart)ActionFactory.Create(Constants.InvalidSlot, ActionCode.ActionGenericMultiPartCode);
-                var minimumBitSizeForMp = ActionFactory.Size(agmp);
+                var agmp = (ActionGenericMultiPart)_actionFactory.Create(Constants.InvalidSlot, ActionCode.ActionGenericMultiPartCode);
+                var minimumBitSizeForMp = _actionFactory.Size(agmp);
 
                 // (in bytes)
                 var availableSize = (maxImpulseBitSize - minimumBitSizeForMp) / 8;
@@ -1976,7 +1986,7 @@ namespace Client.Network
                 {
                     if (i != 0)
                     {
-                        agmp = (ActionGenericMultiPart)ActionFactory.Create(Constants.InvalidSlot, ActionCode.ActionGenericMultiPartCode);
+                        agmp = (ActionGenericMultiPart)_actionFactory.Create(Constants.InvalidSlot, ActionCode.ActionGenericMultiPartCode);
                     }
 
                     agmp.Set(num, (short)i, msg.Buffer(), bytelen, availableSize, (short)nbBlock);
@@ -2129,7 +2139,7 @@ namespace Client.Network
                 return;
             }
 
-            var ac = (ActionLong)ActionFactory.CreateByPropIndex(slot, propIndex);
+            var ac = (ActionLong)_actionFactory.CreateByPropIndex(slot, propIndex);
             ac.Unpack(msgin);
 
             switch (propIndex)
@@ -2234,7 +2244,7 @@ namespace Client.Network
                             else
                             {
                                 // TEMP
-                                RyzomClient.LastInstance.GetLogger().Debug($"{_currentServerTick}: S{(ushort)slot}u: Received mode with null pos");
+                                _client.GetLogger().Debug($"{_currentServerTick}: S{(ushort)slot}u: Received mode with null pos");
                             }
                         }
                     }
@@ -2267,7 +2277,7 @@ namespace Client.Network
                     break;
             }
 
-            ActionFactory.Remove(ac);
+            _actionFactory.Remove(ac);
         }
 
         /// <summary>
@@ -2275,7 +2285,7 @@ namespace Client.Network
         /// </summary>
         public void PushTarget(byte slot, TargettingType targetOrPickup)
         {
-            var ats = (ActionTargetSlot)ActionFactory.Create(Constants.InvalidSlot, ActionCode.ActionTargetSlotCode);
+            var ats = (ActionTargetSlot)_actionFactory.Create(Constants.InvalidSlot, ActionCode.ActionTargetSlotCode);
 
             Debug.Assert(ats != null);
             ats.Slot = slot;

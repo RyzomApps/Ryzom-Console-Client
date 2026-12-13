@@ -66,8 +66,8 @@ namespace Client.Database
         {
             _client = client;
 
-            _rootDatabase = new DatabaseNodeBranch("ROOT");
-            _serverDatabase = new DatabaseNodeBranch("SERVER");
+            _rootDatabase = new DatabaseNodeBranch("ROOT", _client.GetLogger());
+            _serverDatabase = new DatabaseNodeBranch("SERVER", _client.GetLogger());
 
             _bankHandler = new BankHandler((uint)BankIdentifiers.NbCdbBanks);
 
