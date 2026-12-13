@@ -18,7 +18,7 @@
 - UDP datagram fragmentation over the proxied socket *(hard: rarely needed, only for oversized impulses; MultiPart already covers the overflow case)*
 - Plugin loading via AssemblyLoadContext per plugin: isolate plugin dependencies, allow per-plugin versions, no "first load wins"; plugin.yml read without loading the assembly (PEReader) *(medium-hard: rework PluginClassLoader/PluginLoader; API stays in the default context for type identity)*
 - Mission / team DB observers + NPC-icon parity: register branch observers on MISSIONS (npc_icon.cpp is the C++ template: mission start/stop leaves, npc alias, skill/inventory prerequisites); RCC has the observing infrastructure, only registration + evaluation are missing *(medium; highest remaining value — feeds mission availability to map.view / future missions.list)*
-- Expose MapFogChunks / MapMarks / TargetWeakness / OnlinePlayerNames via INetworkManager (or a small IMapInfoProvider interface) so plugins stop casting to the internal NetworkManager *(easy)*
+- ~~Expose MapFogChunks / MapMarks / TargetWeakness / OnlinePlayerNames via INetworkManager (or a small IMapInfoProvider interface) so plugins stop casting to the internal NetworkManager~~ *(done: explicit interface implementations on NetworkManager; MapMarkEntry struct moved to API.Network)*
 
 ## Acknowledged gaps (fine as is for a console client)
 - Phrase UI helpers (progression, success table, action regen) — no UI

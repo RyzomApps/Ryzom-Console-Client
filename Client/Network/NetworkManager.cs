@@ -1618,33 +1618,25 @@ namespace Client.Network
         // Wire formats from the deployed core4 msg.xml element comments.
         //
 
+        /// <summary>MAP_MARKS entries: type (0 apartment, 1 guild hall), x/y in mm, region name id</summary>
+        private readonly List<MapMarkEntry> _mapMarks = new();
+        IReadOnlyList<MapMarkEntry> INetworkManager.MapMarks => _mapMarks;
+
         /// <summary>MAP_FOG chunk key -> 4-bit exploration state</summary>
         private readonly Dictionary<uint, byte> _mapFogChunks = new();
-        public IReadOnlyDictionary<uint, byte> MapFogChunks => _mapFogChunks;
-
-        /// <summary>MAP_MARKS entries: type (0 apartment, 1 guild hall), x/y in mm, region name id</summary>
-        private readonly List<MapMarkInfo> _mapMarks = new();
-        public IReadOnlyList<MapMarkInfo> MapMarks => _mapMarks;
-
-        public class MapMarkInfo
-        {
-            public byte Type;
-            public int X;
-            public int Y;
-            public string Region;
-        }
+        IReadOnlyDictionary<uint, byte> INetworkManager.MapFogChunks => _mapFogChunks;
 
         /// <summary>last TARGET_WEAKNESS: target entity id and damage percentages by damage type</summary>
         private uint _targetWeaknessId;
         private byte[] _targetWeaknessPercentages = Array.Empty<byte>();
-        public uint TargetWeaknessId => _targetWeaknessId;
-        public IReadOnlyList<byte> TargetWeaknessPercentages => _targetWeaknessPercentages;
+        uint INetworkManager.TargetWeaknessId => _targetWeaknessId;
+        IReadOnlyList<byte> INetworkManager.TargetWeaknessPercentages => _targetWeaknessPercentages;
 
         /// <summary>TEAM:ONLINE_INIT: online player names and their region place name ids (parallel lists)</summary>
         private List<string> _onlinePlayerNames = new();
         private List<string> _onlinePlayerRegions = new();
-        public IReadOnlyList<string> OnlinePlayerNames => _onlinePlayerNames;
-        public IReadOnlyList<string> OnlinePlayerRegions => _onlinePlayerRegions;
+        IReadOnlyList<string> INetworkManager.OnlinePlayerNames => _onlinePlayerNames;
+        IReadOnlyList<string> INetworkManager.OnlinePlayerRegions => _onlinePlayerRegions;
 
         private static List<uint> ReadContU32(BitMemoryStream f)
         {
@@ -1750,7 +1742,7 @@ namespace Client.Network
             _mapMarks.Clear();
             for (var i = 0; i < types.Count; i++)
             {
-                _mapMarks.Add(new MapMarkInfo
+                _mapMarks.Add(new MapMarkEntry
                 {
                     Type = types[i],
                     X = i < xs.Count ? (int)xs[i] : 0,
