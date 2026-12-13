@@ -587,6 +587,34 @@
       <leaf name="DETAIL_TEXT" type="I32" nullable="1" />
       <leaf name="PREREQ_STATE" type="I8" />
       <!-- game_share/mission_desc.h/TPreReqState -->
+      <!-- Classic+: type of the mission (game_share/mission_desc.h/TOfferType, 0 = none) -->
+      <leaf name="TYPE" type="I8" />
+      <!-- Classic+: rewards of the mission, same layout as MISSIONS:x:REWARDS -->
+      <branch name="REWARDS">
+        <leaf name="MONEY" type="I32" />
+        <leaf name="XP" type="I32" />
+        <branch name="FAME">
+          <branch name="" count="2">
+            <leaf name="FACTION" type="I8" />
+            <leaf name="VALUE" type="S32" />
+          </branch>
+        </branch>
+        <branch name="ITEMS">
+          <branch name="" count="4">
+            <leaf name="SHEET" type="I32" nullable="1" cppType="NLMISC::CSheetId" />
+            <leaf name="QUANTITY" type="I16" />
+            <leaf name="QUALITY" type="I16" />
+          </branch>
+        </branch>
+      </branch>
+      <!-- Classic+: items the mission asks for (forage, craft, loot, give), same layout as MISSIONS:x:ITEMS without DONE -->
+      <branch name="NEEDS">
+        <branch name="" count="4">
+          <leaf name="SHEET" type="I32" nullable="1" cppType="NLMISC::CSheetId" />
+          <leaf name="QUANTITY" type="I16" />
+          <leaf name="QUALITY" type="I16" />
+        </branch>
+      </branch>
     </branch>
   </branch>
   <branch name="TRADING" bank="PLR" atom="1">

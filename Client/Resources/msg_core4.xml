@@ -464,6 +464,9 @@
     <!-- Classic+ item window "Used in": the client asks, the server answers with vectors of dynamic string ids (mission title, giver name), region name ids, x and y (mm) -->
     <leaf name="ITEM_USED_IN" sendto="EGS" format="u32" description="the client asks the missions it could take that need the item of sheet $u32" />
     <leaf name="ITEM_USED_IN_RESULT" description="the server answers (u32 sheet, vector uint32 title dyn string ids, vector uint32 giver name dyn string ids, vector string region name ids, vector sint32 x, vector sint32 y)" />
+    <!-- Classic+ map markers of the bots that have a mission the character could take now -->
+    <leaf name="GIVERS_ASK" sendto="EGS" format="" description="the map asks the bots of the continent that have a mission the character could take now" />
+    <leaf name="GIVERS_RESULT" description="the server answers (vector uint32 bot static name string ids (CStringManagerClient::getString, with the $title$ part), vector uint16 number of missions, vector sint32 x, vector sint32 y (mm), closest first, at most 64)" />
   </branch>
   <branch name="DUEL">
     <leaf name="ASK" sendto="EGS" format="" description="client wants to duel its target" />
