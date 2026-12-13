@@ -10,6 +10,7 @@ using API;
 using API.Entity;
 using Client.Client;
 using Client.Database;
+using Client.Network;
 using Client.Sheet;
 using System.Numerics;
 
@@ -440,27 +441,27 @@ namespace Client.Entity
             Properties.IsInvitable = false; // You cannot group with a bot.
             Properties.IsAfk = false;
 
-            // TODO: Implement HLState
-            //switch (_sheet.HLState)
-            //{
-            //    case LHSTATE.LOOTABLE:
-            //        EntityProperties.IsLootable(true); // You can loot the creature
-            //        EntityProperties.IsHarvestable(false); // You cannot harvest the creature
-            //        break;
-            //    case LHSTATE.HARVESTABLE:
-            //        EntityProperties.IsLootable(false); // You cannot loot the creature
-            //        EntityProperties.IsHarvestable(true); // You can harvest the creature
-            //        break;
-            //    case LHSTATE.LOOTABLE_HARVESTABLE:
-            //        EntityProperties.IsLootable(true); // You can loot the creature
-            //        EntityProperties.IsHarvestable(true); // You can harvest the creature
-            //        break;
-            //
-            //    default:
-            //        EntityProperties.IsLootable(false); // You cannot loot the creature
-            //        EntityProperties.IsHarvestable(false); // You cannot harvest the creature
-            //        break;
-            //}
+            // C++ parity: CCharacterCL::initProperties switch on _Sheet->HLState
+            switch (_sheet.HLState)
+            {
+                case TLHState.LOOTABLE:
+                    Properties.IsLootable = true;     // You can loot the creature
+                    Properties.IsHarvestable = false; // You cannot harvest the creature
+                    break;
+                case TLHState.HARVESTABLE:
+                    Properties.IsLootable = false;    // You cannot loot the creature
+                    Properties.IsHarvestable = true;  // You can harvest the creature
+                    break;
+                case TLHState.LOOTABLE_HARVESTABLE:
+                    Properties.IsLootable = true;     // You can loot the creature
+                    Properties.IsHarvestable = true;  // You can harvest the creature
+                    break;
+
+                default:
+                    Properties.IsLootable = false;    // You cannot loot the creature
+                    Properties.IsHarvestable = false; // You cannot harvest the creature
+                    break;
+            }
         }
 
         /// <summary>
@@ -666,4 +667,4 @@ namespace Client.Entity
             }
         }
     }
-}
+}

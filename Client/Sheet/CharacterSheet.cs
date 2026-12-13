@@ -8,6 +8,7 @@
 
 using Client.Client;
 using Client.Entity;
+using Client.Network;
 using Client.Stream;
 using System.Collections.Generic;
 
@@ -48,6 +49,9 @@ namespace Client.Sheet
         public bool Mountable;
         public bool Turn;
         public bool SelectableBySpace;
+
+        /// <summary>Loot/harvest state of the creature (C++ CCharacterSheet::HLState, serialEnum = sint32).</summary>
+        public TLHState HLState;
 
         /// <summary>Equipment worm or creature body.</summary>
         public Equipment Body = new Equipment();
@@ -264,8 +268,9 @@ namespace Client.Sheet
             f.Serial(out Turn);
             f.Serial(out SelectableBySpace);
 
-            // HLState
-            f.Serial(out uint _);
+            // HLState (serialEnum in C++ = sint32; BitStreamFile serializes ints as u32)
+            f.Serial(out uint hlState);
+            HLState = (TLHState)hlState;
 
             f.Serial(out CharacterScalePos);
             f.Serial(out NamePosZLow);

@@ -113,9 +113,13 @@ namespace Client.Network.Action
 
         /// <summary>
         /// This function transform the internal field and transform them into a buffer for the UDP connection.
+        /// C++ parity: CActionSint64::pack writes serialAndLog2(_Value, _NbBits).
         /// </summary>
         /// <param name="message">buffer pointer to the buffer where the data will be written</param>
-        public override void Pack(BitMemoryStream message) { }
+        public override void Pack(BitMemoryStream message)
+        {
+            message.Serial(ref _value, _nbBits);
+        }
 
         /// <summary>
         /// This method intialises the action with a default state

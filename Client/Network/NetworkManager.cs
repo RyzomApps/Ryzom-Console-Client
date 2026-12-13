@@ -605,21 +605,32 @@ namespace Client.Network
         {
             // Server closes the critical zone proposal interface; no payload
             // (net_manager.cpp: impulseCloseEnterCrZoneProposal — hides the proposal window)
+            _pendingCrZoneProposal = false;
         }
+
+        /// <summary>A MISSION:ASK_ENTER_CRITICAL proposal is awaiting an answer via 'crzoneenter'.</summary>
+        public bool HasPendingCrZoneProposal => _pendingCrZoneProposal;
+
+        internal void ClearPendingCrZoneProposal()
+        {
+            _pendingCrZoneProposal = false;
+        }
+
+        private bool _pendingCrZoneProposal;
 
         private void ImpulseEnterCrZoneProposal(BitMemoryStream impulse)
         {
             // Critical zone proposal (net_manager.cpp: impulseEnterCrZoneProposal):
-            // the payload is a phrase/text id shown as the proposal text. The original
-            // client shows an accept/decline dialog; until we have MISSION:ENTER_CRITICAL /
-            // MISSION:CLOSE_ENTER_CRITICAL commands we only resolve and print the text.
+            // the payload is a phrase/text id shown as the proposal text. Answer with
+            // 'crzoneenter accept|decline' (MISSION:ENTER_CRITICAL, bool — action_handler_game.cpp CEnterCRZone).
+            _pendingCrZoneProposal = true;
             uint phraseId = 0;
             impulse.Serial(ref phraseId);
 
             void LogProposal(uint _, string text)
             {
                 _client.GetLogger().Info($"Critical zone proposal: {text}");
-                _client.GetLogger().Info("Accept/decline commands not implemented yet.");
+                _client.GetLogger().Info("Answer with 'crzoneenter accept|decline'.");
             }
 
             if (!_stringManager.GetString(phraseId, out var proposalText, this))
