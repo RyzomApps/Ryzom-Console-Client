@@ -174,7 +174,7 @@ namespace Client.Database
             // Property not found.
             if (pNode == null)
             {
-                RyzomClient.GetInstance()?.GetLogger()?.Warn($"<CDBNodeBranch::addObserver> Property {id} not found in DB");
+                RyzomClient.LastInstance?.GetLogger()?.Warn($"<CDBNodeBranch::addObserver> Property {id} not found in DB");
                 return false;
             }
 
@@ -235,7 +235,7 @@ namespace Client.Database
             }
             else
             {
-                RyzomClient.GetInstance().GetLogger().Error($"Missing bank for first-level databaseNode {newName}");
+                RyzomClient.LastInstance.GetLogger().Error($"Missing bank for first-level databaseNode {newName}");
             }
         }
 
@@ -393,7 +393,7 @@ namespace Client.Database
                     }
                     else
                     {
-                        RyzomClient.GetInstance().GetLogger().Warn($"CDB: Can't find leaf with index {i} in atom branch {(GetParent() == null ? GetName() : "(root)")}");
+                        RyzomClient.LastInstance.GetLogger().Warn($"CDB: Can't find leaf with index {i} in atom branch {(GetParent() == null ? GetName() : "(root)")}");
                     }
                 }
             }
@@ -502,7 +502,7 @@ namespace Client.Database
             // Look for the node
             if (!(GetNode(id, false) is DatabaseNodeBranch pNode))
             {
-                RyzomClient.GetInstance().GetLogger().Warn($"node {id} not found");
+                RyzomClient.LastInstance.GetLogger().Warn($"node {id} not found");
                 return;
             }
 
@@ -510,7 +510,7 @@ namespace Client.Database
 
             if (pParent == null)
             {
-                RyzomClient.GetInstance().GetLogger().Warn("parent node not found");
+                RyzomClient.LastInstance.GetLogger().Warn("parent node not found");
                 return;
             }
 
@@ -526,7 +526,7 @@ namespace Client.Database
 
             if (indexNode == pParent._nodes.Count)
             {
-                RyzomClient.GetInstance().GetLogger().Warn("node not found");
+                RyzomClient.LastInstance.GetLogger().Warn("node not found");
                 return;
             }
 
@@ -543,7 +543,7 @@ namespace Client.Database
 
             if (indexSorted == pParent._nodesByName.Count)
             {
-                RyzomClient.GetInstance().GetLogger().Warn("node not found");
+                RyzomClient.LastInstance.GetLogger().Warn("node not found");
                 return;
             }
 
@@ -670,7 +670,7 @@ namespace Client.Database
                 branchNode = GetNode(new TextId(dbPathFromThisNode), false) as DatabaseNodeBranch;
                 if (branchNode == null)
                 {
-                    RyzomClient.GetInstance().GetLogger().Warn($"<CDBNodeBranch::addBranchObserver> {GetName()}:{dbPathFromThisNode} branch missing in DB");
+                    RyzomClient.LastInstance.GetLogger().Warn($"<CDBNodeBranch::addBranchObserver> {GetName()}:{dbPathFromThisNode} branch missing in DB");
                     return false;
                 }
             }
@@ -710,7 +710,7 @@ namespace Client.Database
 
             if (branchNode == null)
             {
-                RyzomClient.GetInstance().GetLogger().Warn($"<CDBNodeBranch::removeBranchObserver> {GetName()}:{dbPathFromThisNode} branch missing in DB");
+                RyzomClient.LastInstance.GetLogger().Warn($"<CDBNodeBranch::removeBranchObserver> {GetName()}:{dbPathFromThisNode} branch missing in DB");
                 return false;
             }
 

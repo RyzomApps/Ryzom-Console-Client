@@ -11,6 +11,8 @@ using API.Helper;
 using System;
 using System.IO;
 
+using Client.Config;
+
 namespace Client.Logger
 {
     /// <summary>
@@ -25,7 +27,8 @@ namespace Client.Logger
         /// <summary>
         /// Constructor
         /// </summary>
-        public FileLogLogger(string file, bool prependTimestamp = false)
+        public FileLogLogger(ClientConfig config, string file, bool prependTimestamp = false)
+            : base(config)
         {
             _logFile = file;
             _prependTimestamp = prependTimestamp;
@@ -120,4 +123,4 @@ namespace Client.Logger
                 Save(msg);
         }
     }
-}
+}

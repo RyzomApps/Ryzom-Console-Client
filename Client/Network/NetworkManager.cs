@@ -1,4 +1,4 @@
-///////////////////////////////////////////////////////////////////
+﻿///////////////////////////////////////////////////////////////////
 // This file contains modified code from 'Ryzom - MMORPG Framework'
 // http://dev.ryzom.com/projects/ryzom/
 // which is released under GNU Affero General Public License.
@@ -77,6 +77,7 @@ namespace Client.Network
         private readonly ChatManager _chatManager;
         private readonly PhraseManager _phraseManager;
         private readonly SheetIdFactory _sheetIdFactory;
+        private readonly Inventory.ItemSlotLayout _itemSlotLayout;
         private readonly InventoryManager _inventoryManager;
         private readonly global::Client.BotChat.BotChatManager _botChatManager;
         private readonly global::Client.Compass.CompassManager _compassManager;
@@ -160,6 +161,7 @@ namespace Client.Network
             _entitiesManager = new EntityManager(client);
 
             _client = client;
+            _itemSlotLayout = Inventory.ItemSlotLayout.For(client.Config.Core4);
         }
 
         /// <summary>
@@ -454,12 +456,12 @@ namespace Client.Network
 
             // STRING:CHAT_SHARE_RESULT exists only in atys-generation trees; on core4 the node
             // is absent and the registration would warn on every start.
-            if (!ClientConfig.Core4)
+            if (!_client.Config.Core4)
                 _messageHeaderManager.SetCallback("STRING:CHAT_SHARE_RESULT", ImpulseChatShareResult);
 
             // core4 (ClassicPlus) tree additions; registered in core4 mode only so atys-live
             // does not warn about unknown messages. Formats per the deployed msg.xml comments.
-            if (ClientConfig.Core4)
+            if (_client.Config.Core4)
             {
                 _messageHeaderManager.SetCallback("MAP_FOG:INIT", ImpulseMapFogInit);
                 _messageHeaderManager.SetCallback("MAP_FOG:ADD", ImpulseMapFogAdd);
@@ -929,7 +931,7 @@ namespace Client.Network
 
             for (var i = 0; i < len; i++)
             {
-                var value = PhraseSlot.Serial(impulse, _sheetIdFactory);
+                var value = PhraseSlot.Serial(impulse, _sheetIdFactory, _client.Config.Core4);
                 phrases.Add(value);
             }
             #endregion end workaround
@@ -2142,7 +2144,7 @@ namespace Client.Network
 
         private void UpdateInventoryFromStream(BitMemoryStream impulse, InventoryCategoryTemplate templ)
         {
-            if (!ClientConfig.UseInventory)
+            if (!_client.Config.UseInventory)
                 return;
 
             try
@@ -2217,7 +2219,7 @@ namespace Client.Network
                             impulse.Serial(ref iuAll, 1);
                             if (iuAll == 1)
                             {
-                                var itemSlot = new ItemSlot();
+                                var itemSlot = new ItemSlot(_itemSlotLayout);
                                 itemSlot.SerialAll(impulse, templ);
 
                                 // Apply all properties to database
@@ -2225,10 +2227,10 @@ namespace Client.Network
                                     ?? throw new Exception($"slot {itemSlot.GetSlotIndex()} out of range in {invBranchStr}");
                                 for (uint i = 0; i != (uint)Inventories.ItemPropId.NbItemPropId; ++i)
                                 {
-                                    var leafNode = (DatabaseNodeLeaf)(slotNode.Find(ItemSlot.ItemPropStr[i]));
+                                    var leafNode = (DatabaseNodeLeaf)(slotNode.Find(_itemSlotLayout.ItemPropStr[i]));
                                     if (leafNode == null)
                                     {
-                                        _client.Log.Debug($"Inventory slot property missing in database {slotNode.GetFullName()}:{ItemSlot.ItemPropStr[i]}");
+                                        _client.Log.Debug($"Inventory slot property missing in database {slotNode.GetFullName()}:{_itemSlotLayout.ItemPropStr[i]}");
                                         continue;
                                     }
 
@@ -2241,17 +2243,17 @@ namespace Client.Network
                                 impulse.Serial(ref iuOneProp, 1);
                                 if (iuOneProp == 1)
                                 {
-                                    var itemSlot = new ItemSlot();
+                                    var itemSlot = new ItemSlot(_itemSlotLayout);
                                     itemSlot.SerialOneProp(impulse, templ);
                                     //nldebug( "Inv %s Prop %u %s", CInventoryCategoryTemplate::InventoryStr[invId], itemSlot.getSlotIndex(), INVENTORIES::CItemSlot::ItemPropStr[itemSlot.getOneProp().ItemPropId] );
 
                                     // Apply property to database
                                     var slotNode = (DatabaseNodeBranch)inventoryNode.GetNode((ushort)itemSlot.GetSlotIndex())
                                         ?? throw new Exception($"slot {itemSlot.GetSlotIndex()} out of range in {invBranchStr}");
-                                    var leafNode = (DatabaseNodeLeaf)(slotNode.Find(ItemSlot.ItemPropStr[(int)itemSlot.GetOneProp().ItemPropId]));
+                                    var leafNode = (DatabaseNodeLeaf)(slotNode.Find(_itemSlotLayout.ItemPropStr[(int)itemSlot.GetOneProp().ItemPropId]));
                                     if (leafNode == null)
                                     {
-                                        _client.Log.Error($"Inventory slot property missing in database {slotNode.GetFullName()}:{ItemSlot.ItemPropStr[(int)itemSlot.GetOneProp().ItemPropId]}");
+                                        _client.Log.Error($"Inventory slot property missing in database {slotNode.GetFullName()}:{_itemSlotLayout.ItemPropStr[(int)itemSlot.GetOneProp().ItemPropId]}");
                                         continue;
                                     }
 
@@ -2272,10 +2274,10 @@ namespace Client.Network
                                         // properties in TItemPropId, because the actual database leaves may have
                                         // less properties, and because we must not clear the leaf INFO_VERSION.
                                         // NOTE: For example, only player BAG inventory has WORNED leaf.
-                                        var leafNode = (DatabaseNodeLeaf)(slotNode.Find(ItemSlot.ItemPropStr[i]));
+                                        var leafNode = (DatabaseNodeLeaf)(slotNode.Find(_itemSlotLayout.ItemPropStr[i]));
                                         if (leafNode == null)
                                         {
-                                            _client.Log.Error($"Inventory slot property missing in database {slotNode.GetFullName()}:{ItemSlot.ItemPropStr[i]}");
+                                            _client.Log.Error($"Inventory slot property missing in database {slotNode.GetFullName()}:{_itemSlotLayout.ItemPropStr[i]}");
                                             continue;
                                         }
                                         leafNode.SetPropCheckGc(serverTick, 0);
@@ -2297,7 +2299,7 @@ namespace Client.Network
         /// </summary>
         private void ImpulseUpdateInventory(BitMemoryStream impulse)
         {
-            UpdateInventoryFromStream(impulse, new InventoryCategoryForCharacter());
+            UpdateInventoryFromStream(impulse, new InventoryCategoryForCharacter(_client.Config.Core4));
 
             _client.Plugins.OnInitInventory(0);
         }
@@ -2311,7 +2313,7 @@ namespace Client.Network
 
             _databaseManager?.SetInitPacketReceived();
 
-            if (ClientConfig.UseInventory)
+            if (_client.Config.UseInventory)
                 GetInventoryManager().OnUpdateEquipHands();
         }
 

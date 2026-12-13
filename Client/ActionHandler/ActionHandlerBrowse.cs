@@ -88,7 +88,7 @@ public class ActionHandlerBrowse(IClient client) : ActionHandlerBase(client)
 
             if (localizePage)
             {
-                urls = urls.Replace("_wk.", $"_{ClientConfig.LanguageCode}.");
+                urls = urls.Replace("_wk.", $"_{RyzomClient.LastInstance.Config.LanguageCode}.");
             }
 
             // Browse the url
@@ -96,4 +96,4 @@ public class ActionHandlerBrowse(IClient client) : ActionHandlerBase(client)
             _client.GetWebTransfer().Get(urls);
         }
     }
-}
+}

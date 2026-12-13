@@ -26,24 +26,25 @@ namespace Client.Network
         /// </summary>
         public static void CheckLogin(RyzomClient client, string login, string password, string clientApp, string customParameters)
         {
+            var config = client.Config;
             var url = "";
 
-            if (!ClientConfig.StartupHost.Contains("http://") && !ClientConfig.StartupHost.Contains("https://"))
+            if (!config.StartupHost.Contains("http://") && !config.StartupHost.Contains("https://"))
             {
-                url = ClientConfig.StartupHost.Contains(":80") || ClientConfig.StartupHost.Contains(":40916") ? "http://" : "https://";
+                url = config.StartupHost.Contains(":80") || config.StartupHost.Contains(":40916") ? "http://" : "https://";
             }
 
-            url += ClientConfig.StartupHost + ClientConfig.StartupPage;
+            url += config.StartupHost + config.StartupPage;
 
-            var salt = GetServerSalt(login, url);
+            var salt = GetServerSalt(config, login, url);
 
             var cryptedPassword = Crypt(password, salt);
 
-            var urlLogin = $"{url}?cmd=login&login={login}&password={cryptedPassword}&clientApplication={clientApp}&cp=2&lg={ClientConfig.LanguageCode}{customParameters}";
+            var urlLogin = $"{url}?cmd=login&login={login}&password={cryptedPassword}&clientApplication={clientApp}&cp=2&lg={config.LanguageCode}{customParameters}";
 
             var responseString = "";
 
-            if (ClientConfig.UseProxy)
+            if (config.UseProxy)
             {
                 //do
                 //{
@@ -51,11 +52,11 @@ namespace Client.Network
                 //try
                 //{
 
-                var socket = ProxyManager.GetSocks5ProxyTcp(null, ClientConfig.StartupHost);
+                var socket = ProxyManager.GetSocks5ProxyTcp(null, config.StartupHost);
 
                 client.GetLogger().Info($"Using proxy server '{socket.RemoteEndPoint}' to login.");
 
-                var requestStr = $"GET {urlLogin} HTTP/1.1\r\nHost: {ClientConfig.StartupHost}\r\nUser-Agent: Ryzom/Omega / v23.12.346 #adddfe118-windows-x64\r\nAccept: */*\r\nAccept-Language: en\r\nAccept-Charset: utf-8\r\n\r\n";
+                var requestStr = $"GET {urlLogin} HTTP/1.1\r\nHost: {config.StartupHost}\r\nUser-Agent: Ryzom/Omega / v23.12.346 #adddfe118-windows-x64\r\nAccept: */*\r\nAccept-Language: en\r\nAccept-Charset: utf-8\r\n\r\n";
 
                 // send
                 var remoteRequest = Encoding.UTF8.GetBytes(requestStr);
@@ -159,7 +160,7 @@ namespace Client.Network
                         R2PatchUrLs = r2PatchUrLs // string[]
                     };
 
-                    if (ClientConfig.SaveSessionData)
+                    if (config.SaveSessionData)
                         client.SessionData.Save($"session_{login}.json");
 
                     break;
@@ -217,9 +218,9 @@ namespace Client.Network
         /// <summary>
         /// ask ryzom login server for password salt
         /// </summary>
-        private static string GetServerSalt(string login, string url)
+        private static string GetServerSalt(ClientConfig config, string login, string url)
         {
-            var urlSalt = $"{url}?cmd=ask&cp=2&login={login}&lg={ClientConfig.LanguageCode}";
+            var urlSalt = $"{url}?cmd=ask&cp=2&login={login}&lg={config.LanguageCode}";
 
             var requestSalt = WebRequest.CreateHttp(urlSalt);
             requestSalt.Timeout = 10000;
@@ -271,4 +272,4 @@ namespace Client.Network
             return sha512Crypter.Crypt(password, salt).Replace("$rounds=5000", "");
         }
     }
-}
+}

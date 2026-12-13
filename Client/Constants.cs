@@ -49,7 +49,7 @@ namespace Client
         /// Path to the file for the generic message header manager
         /// (file name configurable per shard: atys-live 'msg.xml', core4 'msg_core4.xml')
         /// </summary>
-        public static string MsgXmlPath => "./data/" + ClientConfig.MsgFile;
+        public static string MsgXmlPath(ClientConfig config) => "./data/" + config.MsgFile;
 
         /// <summary>
         /// Path to the leveldesign.bnp@sheet_id.bin file

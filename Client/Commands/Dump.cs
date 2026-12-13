@@ -23,6 +23,8 @@ namespace Client.Commands
             if (handler is not RyzomClient ryzomClient)
                 throw new Exception("Command handler is not a Ryzom client.");
 
+            var config = ryzomClient.Config;
+
             var args = GetArgs(command);
 
             if (args.Length > 1)
@@ -50,7 +52,7 @@ namespace Client.Commands
             }
 
             // Write the DB
-            if (ClientConfig.UseDatabase)
+            if (config.UseDatabase)
                 ryzomClient.GetDatabaseManager().Write($"{dumpName}_db.rec");
 
             // Dump Client CFG
@@ -58,27 +60,27 @@ namespace Client.Commands
             {
                 System.IO.File.WriteAllLines($"{dumpName}_config.txt", new[]
                 {
-                    $"StartupHost={ClientConfig.StartupHost}",
-                    $"StartupPage={ClientConfig.StartupPage}",
-                    $"ApplicationServer={ClientConfig.ApplicationServer}",
-                    $"LanguageCode={ClientConfig.LanguageCode}",
-                    $"Username={ClientConfig.Username}",
-                    $"SelectCharacter={ClientConfig.SelectCharacter}",
-                    $"UserSheet={ClientConfig.UserSheet}",
-                    $"Walk={ClientConfig.Walk}",
-                    $"Run={ClientConfig.Run}",
-                    $"NeedComputeVs={ClientConfig.NeedComputeVs}",
-                    $"UpdatePackedSheet={ClientConfig.UpdatePackedSheet}",
-                    $"UseDatabase={ClientConfig.UseDatabase}",
-                    $"DecodeVisualProperties={ClientConfig.DecodeVisualProperties}",
-                    $"UseInventory={ClientConfig.UseInventory}",
-                    $"TranslateChat={ClientConfig.TranslateChat}",
-                    $"DebugEnabled={ClientConfig.DebugEnabled}",
-                    $"SendPosition={ClientConfig.SendPosition}",
-                    $"LogToFile={ClientConfig.LogToFile}",
-                    $"PrependTimestamp={ClientConfig.PrependTimestamp}",
-                    $"UseProxy={ClientConfig.UseProxy}",
-                    $"ProxyLoginRetries={ClientConfig.ProxyLoginRetries}",
+                    $"StartupHost={config.StartupHost}",
+                    $"StartupPage={config.StartupPage}",
+                    $"ApplicationServer={config.ApplicationServer}",
+                    $"LanguageCode={config.LanguageCode}",
+                    $"Username={config.Username}",
+                    $"SelectCharacter={config.SelectCharacter}",
+                    $"UserSheet={config.UserSheet}",
+                    $"Walk={config.Walk}",
+                    $"Run={config.Run}",
+                    $"NeedComputeVs={config.NeedComputeVs}",
+                    $"UpdatePackedSheet={config.UpdatePackedSheet}",
+                    $"UseDatabase={config.UseDatabase}",
+                    $"DecodeVisualProperties={config.DecodeVisualProperties}",
+                    $"UseInventory={config.UseInventory}",
+                    $"TranslateChat={config.TranslateChat}",
+                    $"DebugEnabled={config.DebugEnabled}",
+                    $"SendPosition={config.SendPosition}",
+                    $"LogToFile={config.LogToFile}",
+                    $"PrependTimestamp={config.PrependTimestamp}",
+                    $"UseProxy={config.UseProxy}",
+                    $"ProxyLoginRetries={config.ProxyLoginRetries}",
                 });
             }
             catch (Exception e)
@@ -115,13 +117,13 @@ namespace Client.Commands
                 ryzomClient.GetLogger().Warn($"dump: could not write entities: {e.Message}");
             }
 
-            if (ClientConfig.UseInventory)
+            if (config.UseInventory)
                 ryzomClient.GetInventoryManager().Write($"{dumpName}_inventory.rec");
 
             responseMsg = $"Client state dumped to {dumpName}_dump_header.txt, {dumpName}_config.txt, {dumpName}_entities.txt";
-            if (ClientConfig.UseDatabase)
+            if (config.UseDatabase)
                 responseMsg += $", {dumpName}_db.rec";
-            if (ClientConfig.UseInventory)
+            if (config.UseInventory)
                 responseMsg += $", {dumpName}_inventory.rec";
 
             return true;

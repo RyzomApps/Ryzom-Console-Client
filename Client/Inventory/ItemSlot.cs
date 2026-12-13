@@ -14,17 +14,24 @@ namespace Client.Inventory
 {
     public class OneProp
     {
+        private readonly ItemSlotLayout _layout;
+
         public ItemPropId ItemPropId => (ItemPropId)ItemPropIdUint32;
 
         public uint ItemPropIdUint32;
 
         public int ItemPropValue = new int();
 
+        public OneProp(ItemSlotLayout layout)
+        {
+            _layout = layout;
+        }
+
         public void Serial(BitMemoryStream bms)
         {
             bms.Serial(ref ItemPropIdUint32, (int)NbBitsForItemPropId);
             uint itemPropValue = (uint)ItemPropValue;
-            bms.Serial(ref itemPropValue, (int)ItemSlot.DataBitSize[ItemPropIdUint32]);
+            bms.Serial(ref itemPropValue, (int)_layout.DataBitSize[ItemPropIdUint32]);
             ItemPropValue = (int)itemPropValue;
         }
     }
@@ -34,20 +41,10 @@ namespace Client.Inventory
     /// </summary>
     public class ItemSlot
     {
-        // Atys-live wire layout
-        private static readonly string[] AtysItemPropStr = new string[] { "SHEET", "QUALITY", "QUANTITY", "USER_COLOR", "CREATE_TIME", "SERIAL", "LOCKED", "WEIGHT", "NAMEID", "ENCHANT", "RM_CLASS_TYPE", "RM_FABER_STAT_TYPE", "PRICE", "RESALE_FLAG", "PREREQUISIT_VALID", "WORNED" };
-        private static readonly uint[] AtysDataBitSize = new uint[] { 32, 10, 10, 3, 32, 32, 10, 16, 32, 10, 3, 5, 32, 2, 1, 1 };
+        /// <summary>Wire layout of this slot's properties (atys-live or core4).</summary>
+        private readonly ItemSlotLayout _layout;
 
-        // Core4 wire layout (inventories.cpp core4 branch): CHARAC_BUFFS/ACCESS instead of
-        // CREATE_TIME/SERIAL, PREREQUISIT_VALID before PRICE
-        private static readonly string[] Core4ItemPropStr = new string[] { "SHEET", "QUALITY", "QUANTITY", "USER_COLOR", "CHARAC_BUFFS", "LOCKED", "ACCESS", "WEIGHT", "NAMEID", "ENCHANT", "RM_CLASS_TYPE", "RM_FABER_STAT_TYPE", "PREREQUISIT_VALID", "PRICE", "RESALE_FLAG", "WORNED" };
-        private static readonly uint[] Core4DataBitSize = new uint[] { 32, 10, 10, 3, 8, 10, 2, 16, 32, 10, 3, 5, 1, 32, 2, 1 };
-
-        public static string[] ItemPropStr = ClientConfig.Core4 ? Core4ItemPropStr : AtysItemPropStr;
-        public static uint[] DataBitSize = ClientConfig.Core4 ? Core4DataBitSize : AtysDataBitSize;
-
-        /// Properties serialized as plain values; core4 plain-serializes only the first 4
-        private static readonly uint PlainItemPropCount = ClientConfig.Core4 ? 4u : 6u;
+        public ItemSlotLayout Layout => _layout;
 
         /// All item properties
         public int[] _ItemProp = new int[(int)ItemPropId.NbItemPropId];
@@ -69,14 +66,18 @@ namespace Client.Inventory
         /// <summary>
         /// Default constructor
         /// </summary>
-        public ItemSlot() { }
+        public ItemSlot(ItemSlotLayout layout)
+        {
+            _layout = layout;
+        }
 
         /// <summary>
         /// Constructor. Warning: does not reset the values!
         /// </summary>
-        public ItemSlot(uint slotIndex)
+        public ItemSlot(uint slotIndex, ItemSlotLayout layout)
         {
             _SlotIndex = slotIndex;
+            _layout = layout;
         }
 
         /// <summary>
@@ -131,10 +132,10 @@ namespace Client.Inventory
             uint i;
             // atys: SHEET, QUALITY, QUANTITY, USER_COLOR, CREATE_TIME and SERIAL never require compression
             // core4: only SHEET, QUALITY, QUANTITY and USER_COLOR
-            for (i = 0; i < PlainItemPropCount; ++i)
+            for (i = 0; i < _layout.PlainItemPropCount; ++i)
             {
                 uint itemProp = (uint)_ItemProp[i];
-                bms.Serial(ref itemProp, (int)DataBitSize[i]);
+                bms.Serial(ref itemProp, (int)_layout.DataBitSize[i]);
                 _ItemProp[i] = (int)itemProp;
             }
 
@@ -143,11 +144,11 @@ namespace Client.Inventory
             {
                 for (; i < (int)ItemPropId.NbItemPropId; ++i)
                 {
-                    if (ClientConfig.Core4 && DataBitSize[i] < 3)
+                    if (_layout.IsCore4 && _layout.DataBitSize[i] < 3)
                     {
                         // core4: don't compress 1 or 2 bits either
                         uint itemProp = (uint)_ItemProp[i];
-                        bms.Serial(ref itemProp, (int)DataBitSize[i]);
+                        bms.Serial(ref itemProp, (int)_layout.DataBitSize[i]);
                         _ItemProp[i] = (int)itemProp;
                     }
                     else
@@ -162,7 +163,7 @@ namespace Client.Inventory
                         else
                         {
                             uint itemProp = (uint)_ItemProp[i];
-                            bms.Serial(ref itemProp, (int)DataBitSize[i]);
+                            bms.Serial(ref itemProp, (int)_layout.DataBitSize[i]);
                             _ItemProp[i] = (int)itemProp;
                         }
                     }
@@ -172,11 +173,11 @@ namespace Client.Inventory
             {
                 for (; i != (int)ItemPropId.NbItemPropId; ++i)
                 {
-                    if (ClientConfig.Core4 && DataBitSize[i] < 3)
+                    if (_layout.IsCore4 && _layout.DataBitSize[i] < 3)
                     {
                         // core4: don't compress 1 or 2 bits either
                         uint itemProp = (uint)_ItemProp[i];
-                        bms.Serial(ref itemProp, (int)DataBitSize[i]);
+                        bms.Serial(ref itemProp, (int)_layout.DataBitSize[i]);
                         _ItemProp[i] = (int)itemProp;
                     }
                     else
@@ -187,7 +188,7 @@ namespace Client.Inventory
                         if (!b)
                         {
                             uint itemProp = (uint)_ItemProp[i];
-                            bms.Serial(ref itemProp, (int)DataBitSize[i]);
+                            bms.Serial(ref itemProp, (int)_layout.DataBitSize[i]);
                             _ItemProp[i] = (int)itemProp;
                         }
                     }
@@ -201,7 +202,7 @@ namespace Client.Inventory
         public void SerialOneProp(BitMemoryStream bms, InventoryCategoryTemplate template)
         {
             bms.Serial(ref _SlotIndex, (int)template.SlotBitSize);
-            _OneProp = new OneProp();
+            _OneProp = new OneProp(_layout);
             _OneProp.Serial(bms);
         }
 

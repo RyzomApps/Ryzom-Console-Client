@@ -56,7 +56,7 @@ namespace Client.Network.Action
             // check if the block was already received
             if (_blockReceived[agmp.Part])
             {
-                RyzomClient.GetInstance().GetLogger()?.Debug("CLMPNET: This part is already received, discard it");
+                RyzomClient.LastInstance.GetLogger()?.Debug("CLMPNET: This part is already received, discard it");
                 return;
             }
 
@@ -83,4 +83,4 @@ namespace Client.Network.Action
             networkConnection.ImpulseCallback?.Invoke(bms);
         }
     }
-}
+}

@@ -87,7 +87,7 @@ namespace Client.Interface
             _inventoryManager?.Init();
 
             // Start the WebIG Thread - TODO ADD PROXY (core4 shards have no WebIG)
-            if (!ClientConfig.Core4)
+            if (!_client.Config.Core4)
             {
                 _webigThread = new WebigThread(_client, _webTransfer);
                 _webigThread.Start();
@@ -95,7 +95,7 @@ namespace Client.Interface
 
 
             // Start the Browser Proxy
-            if (ClientConfig.BrowserProxyEnabled)
+            if (_client.Config.BrowserProxyEnabled)
                 WebBrowserProxyThread.StartThread(_client, _webTransfer);
         }
 

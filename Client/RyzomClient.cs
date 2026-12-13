@@ -71,7 +71,6 @@ namespace Client
 
         #region Variables
 
-        private static RyzomClient _instance;
         private readonly NetworkConnection _networkConnection;
         private readonly NetworkManager _networkManager;
         private readonly StringManager _stringManager;
@@ -230,15 +229,15 @@ namespace Client
                     });
                 }
 
-                var selectedSlot = ClientConfig.SelectCharacter;
+                var selectedSlot = Config.SelectCharacter;
                 var selectedName = selectedSlot >= 0 && selectedSlot < characters.Count
                     ? characters[selectedSlot].Name
                     : null;
 
                 return new API.Client.SessionInfo
                 {
-                    Account = ClientConfig.Username,
-                    ShardServer = ClientConfig.ApplicationServer,
+                    Account = Config.Username,
+                    ShardServer = Config.ApplicationServer,
                     Characters = characters,
                     ShardNames = shardNames,
                     SelectedSlot = selectedSlot,
@@ -248,7 +247,7 @@ namespace Client
         }
 
         /// <inheritdoc />
-        public bool IsPositionPushEnabled() => ClientConfig.SendPosition;
+        public bool IsPositionPushEnabled() => Config.SendPosition;
 
         /// <inheritdoc />
         public int GetChatQueueDepth()
@@ -325,15 +324,37 @@ namespace Client
         #region Console Client - Initialization
 
         /// <summary>
-        /// Starts the main client
+        /// Settings of this client instance (loaded INI or defaults).
+        /// </summary>
+        public ClientConfig Config { get; }
+
+        /// <summary>
+        /// The client instance created by the last constructor call. Transitional accessor for
+        /// code not yet receiving the config as a dependency (loggers, DB nodes, actions);
+        /// removed when those take their client/config reference explicitly.
+        /// </summary>
+        public static RyzomClient LastInstance { get; private set; }
+
+        /// <summary>
+        /// Starts the main client with default settings (no INI file).
         /// </summary>
         public RyzomClient(bool autoStart = true)
+            : this(ClientConfig.CreateDefault(), autoStart)
         {
+        }
+
+        /// <summary>
+        /// Starts the main client with the given settings.
+        /// </summary>
+        public RyzomClient(ClientConfig config, bool autoStart = true)
+        {
+            Config = config ?? throw new ArgumentNullException(nameof(config));
+
             // Setup exit with the quit command
             ExitCleanUp.Add(delegate { PerformInternalCommand("quit", out _); });
             ExitCleanUp.Add(OnDisconnect);
 
-            _instance = this;
+            LastInstance = this;
             _clientThread = CurrentThread;
 
             Plugins = new PluginManager(this);
@@ -348,7 +369,7 @@ namespace Client
                     OnPluginLog("*", level, message);
             };
 
-            if (ClientConfig.UseDatabase)
+            if (Config.UseDatabase)
                 _databaseManager = new DatabaseManager(this);
 
             _botChatManager = new BotChat.BotChatManager(this);
@@ -427,8 +448,8 @@ namespace Client
         {
             get => Log is FileLogLogger;
             set => Log = value
-                ? new FileLogLogger($"save/log_{GetNetworkManager().PlayerSelectedHomeShardName}.txt", ClientConfig.PrependTimestamp)
-                : new FilteredLogger();
+                ? new FileLogLogger(Config, $"save/log_{GetNetworkManager().PlayerSelectedHomeShardName}.txt", Config.PrependTimestamp)
+                : new FilteredLogger(Config);
         }
 
         /// <summary>
@@ -436,18 +457,18 @@ namespace Client
         /// </summary>
         private void StartConsoleClient()
         {
-            Log = ClientConfig.DiscordWebhook.Trim() != "" ? new DiscordLogger(ClientConfig.DiscordWebhook) : new FilteredLogger();
+            Log = Config.DiscordWebhook.Trim() != "" ? new DiscordLogger(Config, Config.DiscordWebhook) : new FilteredLogger(Config);
 
-            Log.DebugEnabled = ClientConfig.DebugEnabled;
+            Log.DebugEnabled = Config.DebugEnabled;
 
-            if (ClientConfig.Core4)
-                Log.Info($"Core4 mode enabled — data files: {ClientConfig.MsgFile} / {ClientConfig.DatabaseFile} (WebIG disabled, core4 wire formats).");
+            if (Config.Core4)
+                Log.Info($"Core4 mode enabled — data files: {Config.MsgFile} / {Config.DatabaseFile} (WebIG disabled, core4 wire formats).");
 
             // configured shard data files must exist (only the atys-live defaults are embedded)
-            if (ClientConfig.MsgFile != "msg.xml" && !File.Exists("./data/" + ClientConfig.MsgFile))
-                Log.Warn($"Configured MsgFile './data/{ClientConfig.MsgFile}' not found — message parsing and the server signature check will fail.");
-            if (ClientConfig.DatabaseFile != "database.xml" && !File.Exists("./data/" + ClientConfig.DatabaseFile))
-                Log.Warn($"Configured DatabaseFile './data/{ClientConfig.DatabaseFile}' not found — database handling and the server signature check will fail.");
+            if (Config.MsgFile != "msg.xml" && !File.Exists("./data/" + Config.MsgFile))
+                Log.Warn($"Configured MsgFile './data/{Config.MsgFile}' not found — message parsing and the server signature check will fail.");
+            if (Config.DatabaseFile != "database.xml" && !File.Exists("./data/" + Config.DatabaseFile))
+                Log.Warn($"Configured DatabaseFile './data/{Config.DatabaseFile}' not found — database handling and the server signature check will fail.");
 
             Log.Debug("StartConsoleClient()");
 
@@ -469,15 +490,6 @@ namespace Client
         #endregion
 
         #region Chat
-        /// <summary>
-        /// Returns the client instance (singleton pattern)
-        /// </summary>
-        /// <returns></returns>
-        internal static RyzomClient GetInstance()
-        {
-            return _instance;
-        }
-
         public void DisplayChat(uint compressedSenderIndex, string ucstr, string rawMessage, ChatGroupType mode, uint dynChatId, string senderName, uint bubbleTimer = 0)
         {
             var color = ChatColor.GetMinecraftColorForChatGroupType(mode);
@@ -487,7 +499,7 @@ namespace Client
             // Override color if the string contains the color
             if (stringCategory.Length > 0 && stringCategory != "SYS")
             {
-                if (ClientConfig.SystemInfoColors.TryGetValue(stringCategory, out var infoColor))
+                if (Config.SystemInfoColors.TryGetValue(stringCategory, out var infoColor))
                 {
                     while (infoColor.Contains("  ")) infoColor = infoColor.Replace("  ", " ");
 
@@ -504,7 +516,7 @@ namespace Client
             }
 
             // translation
-            finalString = ChatManagerHelper.GetVerbatim(finalString, ClientConfig.TranslateChat);
+            finalString = ChatManagerHelper.GetVerbatim(finalString, Config.TranslateChat);
 
             Log.Chat($"[{mode}]{(stringCategory.Length > 0 ? $"[{stringCategory.ToUpper()}]" : "")}{color} {finalString}");
 
@@ -590,14 +602,14 @@ namespace Client
 
             _databaseManager?.FlushObserverCalls();
 
-            if (ClientConfig.UseProxy)
+            if (Config.UseProxy)
                 Log?.Info("§eTrying to find a working TCP proxy. This could take a moment...");
 
             while (!loggedIn)
             {
                 try
                 {
-                    Network.Login.CheckLogin(this, ClientConfig.Username, ClientConfig.Password, ClientConfig.ApplicationServer, "");
+                    Network.Login.CheckLogin(this, Config.Username, Config.Password, Config.ApplicationServer, "");
 
                     loggedIn = true;
                 }
@@ -616,7 +628,7 @@ namespace Client
                         Log?.Info("Retrying in 30 seconds...");
                         Sleep(30000);
                     }
-                    else if (!ClientConfig.UseProxy)
+                    else if (!Config.UseProxy)
                     {
                         return false;
                     }
@@ -632,7 +644,7 @@ namespace Client
         /// <remarks>if the initialization fails, call NLERROR</remarks>
         private void PostLoginInit()
         {
-            _networkManager.GetMessageHeaderManager().Init(Constants.MsgXmlPath);
+            _networkManager.GetMessageHeaderManager().Init(Constants.MsgXmlPath(Config));
 
             // OnInitialize the Generic Message Header Manager.
             _networkManager.InitializeNetwork();
@@ -643,11 +655,11 @@ namespace Client
             // TODO: Read the LIGO primitive class file
 
             // Initialize Sheet IDs
-            _sheetIdFactory.Init(ClientConfig.UpdatePackedSheet);
+            _sheetIdFactory.Init(Config.UpdatePackedSheet);
 
             // Initialize Packed Sheets
             _sheetManager.SetOutputDataPath("../../client/data");
-            _sheetManager.Load(null, ClientConfig.UpdatePackedSheet, ClientConfig.NeedComputeVs, ClientConfig.DumpVsIndex, _sheetIdFactory);
+            _sheetManager.Load(null, Config.UpdatePackedSheet, Config.NeedComputeVs, Config.DumpVsIndex, _sheetIdFactory);
 
             // TODO: Initialize bricks
 
@@ -687,13 +699,13 @@ namespace Client
                 {
                     GetLogger().Error(e.Message);
 
-                    if (ClientConfig.UseProxy)
+                    if (Config.UseProxy)
                         ProxyManager.SetProxyBrokenFlag(true);
 
                     loginRetries++;
 
                     // login exception
-                    if (loginRetries < ClientConfig.ProxyLoginRetries && ClientConfig.UseProxy)
+                    if (loginRetries < Config.ProxyLoginRetries && Config.UseProxy)
                     {
                         // udp proxy may be bad - try another one
                         GetLogger().Warn($"Login retry #{loginRetries}...");
@@ -732,7 +744,7 @@ namespace Client
             {
                 try
                 {
-                    _networkConnection.Connect(ClientConfig.UseProxy);
+                    _networkConnection.Connect(Config.UseProxy);
                 }
                 catch (Exception e)
                 {
@@ -748,7 +760,7 @@ namespace Client
                 // _networkConnection.SetDataBase(_databaseManager.GetNodePtr());
 
                 // Initialize the string manager cache.
-                _stringManager.InitCache(fsaddr, ClientConfig.LanguageCode);
+                _stringManager.InitCache(fsaddr, Config.LanguageCode);
             }
 
             _networkManager.WaitServerAnswer = true;
@@ -811,7 +823,7 @@ namespace Client
                 {
                     if (_networkManager.CanSendCharSelection)
                     {
-                        var charSelect = ClientConfig.SelectCharacter;
+                        var charSelect = Config.SelectCharacter;
 
                         // Display character selection menu
                         if (charSelect == -1)
@@ -901,7 +913,7 @@ namespace Client
             _networkManager.PlayerSelectedHomeShardName = playerName;
 
             // Initialize the file Logger if possilbe
-            if (!LogState && ClientConfig.LogToFile)
+            if (!LogState && Config.LogToFile)
             {
                 LogState = true;
             }
@@ -1011,7 +1023,7 @@ namespace Client
         /// </summary>
         private bool ValidateCharacterName(string name, int slot, string action)
         {
-            var ryzomClient = RyzomClient.GetInstance();
+            var ryzomClient = RyzomClient.LastInstance;
 
             ryzomClient.GetNetworkManager().CharNameValidArrived = false;
 
@@ -1041,7 +1053,7 @@ namespace Client
             if (_databaseManager != null)
             {
                 Log.Info("Initializing XML Database ...");
-                _databaseManager.Init(@"data/" + ClientConfig.DatabaseFile, null);
+                _databaseManager.Init(@"data/" + Config.DatabaseFile, null);
 
                 var textId = new TextId("SERVER");
 
@@ -1102,7 +1114,7 @@ namespace Client
             // Get the sheet for the user from the CFG.
             // Initialize the user and add him into the entity manager.
             // DO IT AFTER: Database, Collision Manager, PACS, scene, animations loaded.
-            var userSheet = uint.TryParse(ClientConfig.UserSheet, out var userSheetId) ? GetSheetIdFactory().SheetId(userSheetId) : GetSheetIdFactory().SheetId(ClientConfig.UserSheet);
+            var userSheet = uint.TryParse(Config.UserSheet, out var userSheetId) ? GetSheetIdFactory().SheetId(userSheetId) : GetSheetIdFactory().SheetId(Config.UserSheet);
             var emptyEntityInfo = new PropertyChange.TNewEntityInfo();
             emptyEntityInfo.Reset();
             _networkManager.GetEntityManager().Create(0, userSheet.AsInt(), emptyEntityInfo);
@@ -1113,11 +1125,13 @@ namespace Client
 
             if (_networkManager.GetMessageHeaderManager().PushNameToStream("CONNECTION:READY", out2))
             {
-                out2.Serial(ref ClientConfig.LanguageCode);
+                // a property cannot be passed by ref to the serializer; local variable
+                var languageCode = Config.LanguageCode;
+                out2.Serial(ref languageCode);
                 _networkManager.Push(out2);
                 var gameTick = _networkConnection.GetCurrentServerTick();
                 _networkManager.Send(gameTick);
-                Plugins.OnConnectionReadySent(gameTick, userSheet, ClientConfig.LanguageCode);
+                Plugins.OnConnectionReadySent(gameTick, userSheet, languageCode);
             }
             else
             {
@@ -1162,7 +1176,7 @@ namespace Client
                 {
                     BitMemoryStream out2;
 
-                    if (ClientConfig.SendPosition)
+                    if (Config.SendPosition)
                     {
                         // Update the server with our position and orientation.
                         out2 = new BitMemoryStream();
@@ -1459,11 +1473,11 @@ namespace Client
             if (text.Length <= 0) return;
 
             // Send command
-            if (ClientConfig.InternalCmdChar == ' ' || text[0] == ClientConfig.InternalCmdChar)
+            if (Config.InternalCmdChar == ' ' || text[0] == Config.InternalCmdChar)
             {
-                var command = ClientConfig.InternalCmdChar == ' ' ? text : text[1..];
+                var command = Config.InternalCmdChar == ' ' ? text : text[1..];
 
-                if (!PerformInternalCommand(command, out var responseMsg) && ClientConfig.InternalCmdChar == '/')
+                if (!PerformInternalCommand(command, out var responseMsg) && Config.InternalCmdChar == '/')
                 {
                     // Command not found
                     Log.Info($"\u00a7c{responseMsg}");
@@ -1487,7 +1501,7 @@ namespace Client
             const int maxLength = 255;
 
             // never send out any commands
-            if (text[0] == ClientConfig.InternalCmdChar)
+            if (text[0] == Config.InternalCmdChar)
                 return;
 
             lock (_chatQueue)
@@ -1497,7 +1511,7 @@ namespace Client
 
                 if (text.Length > maxLength) //Message is too long?
                 {
-                    if (text[0] == ClientConfig.InternalCmdChar)
+                    if (text[0] == Config.InternalCmdChar)
                     {
                         //Send the first 100/256 chars of the command
                         text = text[..maxLength];
@@ -1608,7 +1622,7 @@ namespace Client
                 // Get aliases if any
                 var aliases = cmd.GetCmdAliases();
 
-                output.AppendLine($"Command: {ClientConfig.InternalCmdChar}{cmdName}");
+                output.AppendLine($"Command: {Config.InternalCmdChar}{cmdName}");
 
                 if (!string.IsNullOrEmpty(description))
                 {
@@ -1617,18 +1631,18 @@ namespace Client
 
                 if (!string.IsNullOrEmpty(usage))
                 {
-                    output.AppendLine($"  Usage: {ClientConfig.InternalCmdChar}{cmdName} {usage}");
+                    output.AppendLine($"  Usage: {Config.InternalCmdChar}{cmdName} {usage}");
                 }
 
                 if (aliases != null && aliases.Any())
                 {
-                    output.AppendLine($"  Aliases: {string.Join(", ", aliases.Select(a => ClientConfig.InternalCmdChar + a))}");
+                    output.AppendLine($"  Aliases: {string.Join(", ", aliases.Select(a => Config.InternalCmdChar + a))}");
                 }
 
                 output.AppendLine();
             }
 
-            output.AppendLine($"Use '{ClientConfig.InternalCmdChar}{HelpCommand} <command>' for more details on a specific command.");
+            output.AppendLine($"Use '{Config.InternalCmdChar}{HelpCommand} <command>' for more details on a specific command.");
 
             return output.ToString();
         }
@@ -1717,7 +1731,7 @@ namespace Client
                     {
                         // Explicitly disambiguated: 'help <name> command' shows command help
                         // when <name> is both a category and a command.
-                        responseMsg = $"\u00a7e{ClientConfig.InternalCmdChar}{cmd.GetCmdDescTranslated()}";
+                        responseMsg = $"\u00a7e{Config.InternalCmdChar}{cmd.GetCmdDescTranslated()}";
                     }
                     else if (_categories.Any(c => c.Equals(arguments, StringComparison.InvariantCultureIgnoreCase)))
                     {
@@ -1744,7 +1758,7 @@ namespace Client
                     }
                     else if (_cmds.TryGetValue(arguments, out cmd))
                     {
-                        responseMsg = $"\u00a7e{ClientConfig.InternalCmdChar}{cmd.GetCmdDescTranslated()}";
+                        responseMsg = $"\u00a7e{Config.InternalCmdChar}{cmd.GetCmdDescTranslated()}";
                     }
                     else
                     {
@@ -1791,7 +1805,7 @@ namespace Client
             if (string.IsNullOrEmpty(behindCursor))
                 return ret;
 
-            if (behindCursor.StartsWith(ClientConfig.InternalCmdChar))
+            if (behindCursor.StartsWith(Config.InternalCmdChar))
             {
                 var args = behindCursor[1..].Split(' ');
 
@@ -1807,11 +1821,11 @@ namespace Client
                 else if (!behindCursor.Contains(' '))
                 {
                     // tab completion on an uncompleted command
-                    ret.AddRange(from cmdName in _cmdNames where cmdName.StartsWith(behindCursor[1..], StringComparison.InvariantCultureIgnoreCase) select ClientConfig.InternalCmdChar + cmdName);
+                    ret.AddRange(from cmdName in _cmdNames where cmdName.StartsWith(behindCursor[1..], StringComparison.InvariantCultureIgnoreCase) select Config.InternalCmdChar + cmdName);
 
                     if (HelpCommand.StartsWith(behindCursor[1..], StringComparison.InvariantCultureIgnoreCase))
                     {
-                        ret.Add(ClientConfig.InternalCmdChar + HelpCommand);
+                        ret.Add(Config.InternalCmdChar + HelpCommand);
                     }
                 }
                 else

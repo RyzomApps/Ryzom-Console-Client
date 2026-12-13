@@ -7,7 +7,6 @@
 ///////////////////////////////////////////////////////////////////
 
 using API.Inventory;
-using Client.Config;
 using Client.Database;
 using Client.Sheet;
 using Client.Stream;
@@ -42,7 +41,7 @@ namespace Client.Inventory
 
         // core4: MAX_PACK_ANIMAL=3, MAX_MEKTOUB_MOUNT=1, MAX_OTHER_PET=0
         // (game_share.h inventories core4 branch)
-        private static readonly int MaxInventoryAnimal = ClientConfig.Core4 ? (MaxPackAnimal + MaxMektoubMount) : (MaxPackAnimal + MaxMektoubMount + MaxOtherPet);
+        private readonly int _maxInventoryAnimal;
 
         // db path for the local inventory
         private const string Inventory = "INVENTORY";
@@ -83,7 +82,7 @@ namespace Client.Inventory
         public int[] ServerHands = new int[MaxHandinvEntries];
         public int[] ServerEquip = new int[MaxEquipinvEntries];
         public int[] ServerHotbar = new int[MaxHotbarinvEntries];
-        private readonly ItemImage[][] _serverPaInv = new ItemImage[MaxInventoryAnimal][];
+        private readonly ItemImage[][] _serverPaInv;
 
         // Cache to know if bag is locked or not, because of item worn
         private readonly bool[] _bagItemEquipped = new bool[MaxBaginvEntries];
@@ -98,6 +97,9 @@ namespace Client.Inventory
         {
             _client = client;
             _dbEquipObs = new DatabaseEquipObs(client);
+
+            _maxInventoryAnimal = client.Config.Core4 ? (MaxPackAnimal + MaxMektoubMount) : (MaxPackAnimal + MaxMektoubMount + MaxOtherPet);
+            _serverPaInv = new ItemImage[_maxInventoryAnimal][];
 
             uint i;
 
@@ -148,7 +150,7 @@ namespace Client.Inventory
             // (atys-live: 7, core4: 4), so follow the actual branch instead of the
             // compile-time maximum.
             var packAnimal = _client.GetDatabaseManager().GetServerBranch($"{Inventory}:PACK_ANIMAL");
-            for (uint i = 0; i < MaxInventoryAnimal; i++)
+            for (uint i = 0; i < _maxInventoryAnimal; i++)
             {
                 _serverPaInv[i] = new ItemImage[MaxAnimalinvEntries];
                 if (packAnimal?.GetNode((ushort)i) is DatabaseNodeBranch animalBranch)
@@ -296,7 +298,7 @@ namespace Client.Inventory
 
         public IItemImage GetPackAnimalItem(uint beastIndex, uint index)
         {
-            Debug.Assert(beastIndex < MaxInventoryAnimal);
+            Debug.Assert(beastIndex < _maxInventoryAnimal);
             Debug.Assert(index < MaxAnimalinvEntries);
             return _serverPaInv[beastIndex][index];
         }

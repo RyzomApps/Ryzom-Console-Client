@@ -6,6 +6,8 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 
+using Client.Config;
+
 namespace Client.Logger
 {
     /// <summary>
@@ -26,7 +28,8 @@ namespace Client.Logger
         /// <summary>
         /// Constructor
         /// </summary>
-        public DiscordLogger(string webhookUrl)
+        public DiscordLogger(ClientConfig config, string webhookUrl)
+            : base(config)
         {
             _hook = new DiscordWebhook
             {

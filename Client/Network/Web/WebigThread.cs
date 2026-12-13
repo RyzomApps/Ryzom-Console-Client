@@ -69,15 +69,16 @@ namespace Client.Network.Web
         /// </summary>
         private void Run()
         {
-            if (ClientConfig.WebIgNotifInterval == 0)
+            var config = _client.Config;
+            if (config.WebIgNotifInterval == 0)
             {
                 _running = false;
                 _logger.Warn("ClientCfg.WebIgNotifInterval == 0, notification thread not running");
                 return;
             }
 
-            var domain = ClientConfig.WebIgMainDomain;
-            var ms = (uint)(ClientConfig.WebIgNotifInterval * 60 * 1000);
+            var domain = config.WebIgMainDomain;
+            var ms = (uint)(config.WebIgNotifInterval * 60 * 1000);
 
             _running = true;
 

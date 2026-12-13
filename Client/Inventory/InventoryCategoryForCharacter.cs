@@ -6,8 +6,6 @@
 // Copyright 2010 Winch Gate Property Limited
 ///////////////////////////////////////////////////////////////////
 
-using Client.Config;
-
 namespace Client.Inventory
 {
     public class InventoryCategoryForCharacter : InventoryCategoryTemplate
@@ -27,16 +25,22 @@ namespace Client.Inventory
         // - data/gamedev/interfaces_v3/inventory.xml: inventory:content:bag param inv_branch_nb
         // core4 (inventories.cpp core4 branch) has only 4 packers and no mektoub/other pets;
         // the category count is part of the DB_UPD_INV/DB_INIT:INV wire layout.
-        public string[] InventoryStr { get; } = ClientConfig.Core4
-            ? new string[] { "BAG", "PACK_ANIMAL0", "PACK_ANIMAL1", "PACK_ANIMAL2", "PACK_ANIMAL3", "ROOM" }
-            : new string[] { "BAG", "PACK_ANIMAL0", "PACK_ANIMAL1", "PACK_ANIMAL2", "PACK_ANIMAL3", "PACK_ANIMAL4", "PACK_ANIMAL5", "PACK_ANIMAL6", "ROOM" };
-        public uint[] InventoryNbSlots { get; } = ClientConfig.Core4
-            ? new uint[] { Inventories.NbBagSlots, Inventories.NbPackerSlots, Inventories.NbPackerSlots, Inventories.NbPackerSlots, Inventories.NbPackerSlots, Inventories.NbRoomSlots }
-            : new uint[] { Inventories.NbBagSlots, Inventories.NbPackerSlots, Inventories.NbPackerSlots, Inventories.NbPackerSlots, Inventories.NbPackerSlots, Inventories.NbPackerSlots, Inventories.NbPackerSlots, Inventories.NbPackerSlots, Inventories.NbRoomSlots };
+        public string[] InventoryStr { get; }
+        public uint[] InventoryNbSlots { get; }
 
         public uint SlotBitSize { get; } = 10;
 
         public uint NbInventoryIds => (uint)InventoryStr.Length;
+
+        public InventoryCategoryForCharacter(bool core4)
+        {
+            InventoryStr = core4
+                ? new string[] { "BAG", "PACK_ANIMAL0", "PACK_ANIMAL1", "PACK_ANIMAL2", "PACK_ANIMAL3", "ROOM" }
+                : new string[] { "BAG", "PACK_ANIMAL0", "PACK_ANIMAL1", "PACK_ANIMAL2", "PACK_ANIMAL3", "PACK_ANIMAL4", "PACK_ANIMAL5", "PACK_ANIMAL6", "ROOM" };
+            InventoryNbSlots = core4
+                ? new uint[] { Inventories.NbBagSlots, Inventories.NbPackerSlots, Inventories.NbPackerSlots, Inventories.NbPackerSlots, Inventories.NbPackerSlots, Inventories.NbRoomSlots }
+                : new uint[] { Inventories.NbBagSlots, Inventories.NbPackerSlots, Inventories.NbPackerSlots, Inventories.NbPackerSlots, Inventories.NbPackerSlots, Inventories.NbPackerSlots, Inventories.NbPackerSlots, Inventories.NbPackerSlots, Inventories.NbRoomSlots };
+        }
 
         /// <summary>
         /// Return the inventory db root string

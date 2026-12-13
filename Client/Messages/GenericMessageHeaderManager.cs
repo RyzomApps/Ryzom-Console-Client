@@ -31,14 +31,14 @@ namespace Client.Messages
             }
             catch
             {
-                RyzomClient.GetInstance().GetLogger()?.Warn($"Cannot open xml file '{filename}', unable to initialize generic messages");
+                RyzomClient.LastInstance.GetLogger()?.Warn($"Cannot open xml file '{filename}', unable to initialize generic messages");
                 return;
             }
 
             // create root node from root xml node
             Root = new MessageNode(file.DocumentElement, 0);
 
-            RyzomClient.GetInstance().GetLogger()?.Debug($"Loaded {Root.Nodes.Count} server messages nodes.");
+            RyzomClient.LastInstance.GetLogger()?.Debug($"Loaded {Root.Nodes.Count} server messages nodes.");
         }
 
         /// <summary>
@@ -49,7 +49,7 @@ namespace Client.Messages
             // check root
             if (Root == null)
             {
-                RyzomClient.GetInstance().GetLogger()?.Warn($"Can't set callback for message '{msgName}', Root not properly initialized.");
+                RyzomClient.LastInstance.GetLogger()?.Warn($"Can't set callback for message '{msgName}', Root not properly initialized.");
                 return false;
             }
 
@@ -59,7 +59,7 @@ namespace Client.Messages
             // check node
             if (node == null)
             {
-                RyzomClient.GetInstance().GetLogger()?.Warn($"Can't set callback for message '{msgName}', message not found.");
+                RyzomClient.LastInstance.GetLogger()?.Warn($"Can't set callback for message '{msgName}', message not found.");
                 return false;
             }
 
@@ -77,7 +77,7 @@ namespace Client.Messages
             // check root
             if (Root == null)
             {
-                RyzomClient.GetInstance().GetLogger()?.Warn("Can't execute message , Root not properly initialized.");
+                RyzomClient.LastInstance.GetLogger()?.Warn("Can't execute message , Root not properly initialized.");
                 return;
             }
 
@@ -86,12 +86,12 @@ namespace Client.Messages
             // check node
             if (node == null)
             {
-                RyzomClient.GetInstance().GetLogger()?.Warn("Can't execute stream, no valid sequence found");
+                RyzomClient.LastInstance.GetLogger()?.Warn("Can't execute stream, no valid sequence found");
             }
             // check callback
             else if (node.Callback == null)
             {
-                RyzomClient.GetInstance().GetLogger()?.Warn($"Can't execute message '{node.Name}', no callback set");
+                RyzomClient.LastInstance.GetLogger()?.Warn($"Can't execute message '{node.Name}', no callback set");
             }
             // execute callback
             else
@@ -102,7 +102,7 @@ namespace Client.Messages
                 }
                 catch (Exception e)
                 {
-                    RyzomClient.GetInstance().GetLogger()?.Error($"'{node.Name}' callback failed: {e.Message}");
+                    RyzomClient.LastInstance.GetLogger()?.Error($"'{node.Name}' callback failed: {e.Message}");
                 }
             }
         }
@@ -116,10 +116,10 @@ namespace Client.Messages
 
             if (!res)
             {
-                RyzomClient.GetInstance().GetLogger()?.Warn($"pushNameToStream failed: Unknown message name '{msgName}'");
+                RyzomClient.LastInstance.GetLogger()?.Warn($"pushNameToStream failed: Unknown message name '{msgName}'");
             }
 
             return res;
         }
     }
-}
+}

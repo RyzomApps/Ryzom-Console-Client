@@ -43,11 +43,11 @@ namespace Client.ActionHandler
                 if (_networkManager.PlayerSelectedSlot >= _networkManager.CharacterSummaries.Count)
                     return;
 
-                ClientConfig.SelectCharacter = _networkManager.PlayerSelectedSlot;
+                RyzomClient.LastInstance.Config.SelectCharacter = _networkManager.PlayerSelectedSlot;
             }
 
             // Select the right sheet to create the user character.
-            ClientConfig.UserSheet = _networkManager.CharacterSummaries[_networkManager.PlayerSelectedSlot].SheetId.ToString();
+            RyzomClient.LastInstance.Config.UserSheet = _networkManager.CharacterSummaries[_networkManager.PlayerSelectedSlot].SheetId.ToString();
 
             // Send CONNECTION:SELECT_CHAR
             var out2 = new BitMemoryStream(false, 2);
@@ -57,9 +57,9 @@ namespace Client.ActionHandler
             out2.Serial(ref c);
             _networkManager.Push(out2);
 
-            RyzomClient.GetInstance().GetLogger().Info($"Selection of the character in slot {_networkManager.PlayerSelectedSlot} sent...");
+            RyzomClient.LastInstance.GetLogger().Info($"Selection of the character in slot {_networkManager.PlayerSelectedSlot} sent...");
 
             _networkManager.WaitServerAnswer = true;
         }
     }
-}
+}

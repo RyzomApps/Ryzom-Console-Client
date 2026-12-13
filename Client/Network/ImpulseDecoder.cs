@@ -102,20 +102,20 @@ namespace Client.Network
                     if (keep)
                     {
                         actions.Add(action);
-                        RyzomClient.GetInstance().GetLogger()?.Debug($"ImpulseDecoder: received new impulsion {action.Code} (len={ActionFactory.Size(action)}) at level {level} (channel {channel})");
+                        RyzomClient.LastInstance.GetLogger()?.Debug($"ImpulseDecoder: received new impulsion {action.Code} (len={ActionFactory.Size(action)}) at level {level} (channel {channel})");
                     }
                     else
                     {
-                        RyzomClient.GetInstance().GetLogger()?.Debug($"ImpulseDecoder: discarded action {action.Code} (len={ActionFactory.Size(action)}) at level {level} (channel {channel})");
+                        RyzomClient.LastInstance.GetLogger()?.Debug($"ImpulseDecoder: discarded action {action.Code} (len={ActionFactory.Size(action)}) at level {level} (channel {channel})");
                         ActionFactory.Remove(action);
                     }
                 }
 
                 if (checkOnce)
                 {
-                    RyzomClient.GetInstance().GetLogger()?.Debug($"ImpulseDecoder: at level {level} (channel {channel}), {num} actions{(keep ? "" : " (discarded)")} (ReceivedAck={receivedAck}/lastAck={lastAck}/nextSentPacket={nextSentPacket})");
+                    RyzomClient.LastInstance.GetLogger()?.Debug($"ImpulseDecoder: at level {level} (channel {channel}), {num} actions{(keep ? "" : " (discarded)")} (ReceivedAck={receivedAck}/lastAck={lastAck}/nextSentPacket={nextSentPacket})");
                 }
             }
         }
     }
-}
+}

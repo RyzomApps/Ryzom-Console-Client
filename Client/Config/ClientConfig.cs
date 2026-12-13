@@ -1,4 +1,4 @@
-﻿///////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////
 // This file contains modified code from 'Minecraft Console Client'
 // https://github.com/ORelio/Minecraft-Console-Client
 // which is released under CDDL-1.0 License
@@ -17,9 +17,9 @@ using File = System.IO.File;
 namespace Client.Config
 {
     /// <summary>
-    /// Contains main settings for Ryzom Console Client
+    /// Settings of one Ryzom Console Client instance. Load once, then read.
     /// </summary>
-    public static class ClientConfig
+    public sealed class ClientConfig
     {
         /// <summary>
         /// Logging
@@ -31,103 +31,101 @@ namespace Client.Config
         }
 
         // === RYZOM STUFF
-        public static string StartupHost = "shard.ryzom.com:40916";
-        public static string StartupPage = "/login/r2_login.php";
-        public static string LanguageCode = "en";
+        public string StartupHost { get; private set; } = "shard.ryzom.com:40916";
+        public string StartupPage { get; private set; } = "/login/r2_login.php";
+        public string LanguageCode { get; private set; } = "en";
 
         // ryzom_live -> ATYS
         // ryzom_dev -> server error: You don't have sufficient privilege to connect to YUBO now, please try later (3014)
         // ryzom_test -> server error: Your account needs a proper subscription to connect (3011)
-        public static string ApplicationServer = "ryzom_live";
+        public string ApplicationServer { get; private set; } = "ryzom_live";
 
-        public static string Username = "";
-        public static string Password = "";
-        public static int SelectCharacter = -1;
+        public string Username { get; internal set; } = "";
+        public string Password { get; internal set; } = "";
+        public int SelectCharacter { get; internal set; } = -1;
 
         /// <summary>Default sheet used.</summary>
-        public static string UserSheet = "fyros.race_stats";
+        public string UserSheet { get; internal set; } = "fyros.race_stats";
 
         /// <summary>Default Velocity for the Walk.</summary>
-        public static float Walk = 1.66f;
+        public float Walk { get; private set; } = 1.66f;
 
         /// <summary>Default Velocity for the Run.</summary>
-        public static float Run = 3.32f;
+        public float Run { get; private set; } = 3.32f;
 
         /// <summary>True, if we want to Compute Visual Slots</summary>
-        public static bool NeedComputeVs;
+        public bool NeedComputeVs { get; private set; }
 
         /// <summary>True, if we want to Dump Visual Slot IDs</summary>
-        public static bool DumpVsIndex;
+        public bool DumpVsIndex { get; private set; }
 
         /// <summary>True, if we want the packed sheet to be updated if needed</summary>
-        public static bool UpdatePackedSheet;
+        public bool UpdatePackedSheet { get; private set; }
 
         /// <summary>Read database updates from the stream.</summary>
-        public static bool UseDatabase;
+        public bool UseDatabase { get; private set; }
 
         /// <summary>Decode visual properties from the stream.</summary>
-        public static bool DecodeVisualProperties;
+        public bool DecodeVisualProperties { get; private set; }
 
         /// <summary>Read the inventory from the stream.</summary>
-        public static bool UseInventory = true; // enabled by default; bag entries build lazily from the DB (works without sheets)
+        public bool UseInventory { get; private set; } = true; // enabled by default; bag entries build lazily from the DB (works without sheets)
 
         /// <summary>
         /// Name of the generic message header file in 'data/'. Default 'msg.xml' (atys-live).
         /// For a core4 shard set 'msg_core4.xml'. The file's MD5 is part of the connection signature.
         /// </summary>
-        public static string MsgFile = "msg.xml";
+        public string MsgFile { get; private set; } = "msg.xml";
 
         /// <summary>
         /// Name of the database structure file in 'data/'. Default 'database.xml' (atys-live).
         /// For a core4 shard set 'database_core4.xml'. The file's MD5 is part of the connection signature.
         /// </summary>
-        public static string DatabaseFile = "database.xml";
+        public string DatabaseFile { get; private set; } = "database.xml";
 
         /// <summary>
         /// Master switch for a core4 shard: sets the core4 data files (unless explicitly overridden
         /// by MsgFile/DatabaseFile), disables the WebIG notification thread, and switches POSITION
         /// serialization to the core4 format (client tick prefix).
+        /// Fixed once the config is loaded; it decides the wire formats.
         /// </summary>
-        public static bool Core4 = false;
+        public bool Core4 { get; private set; } = false;
 
-        private static bool _msgFileExplicit;
-        private static bool _databaseFileExplicit;
+        private bool _msgFileExplicit;
+        private bool _databaseFileExplicit;
 
         /// <summary>True, if the original and NOT the translated chat messages should be displayed</summary>
-        public static bool TranslateChat = true;
+        public bool TranslateChat { get; private set; } = true;
 
         // === NON RYZOM STUFF
 
-        public static bool DebugEnabled;
-        public static bool SendPosition;
-
-        // Custom App variables 
-        private static readonly Dictionary<string, object> AppVars = new();
+        public bool DebugEnabled { get; private set; }
+        public bool SendPosition { get; private set; }
 
         // Filtering
-        public static readonly List<Regex> ChatFilters = [
+        public List<Regex> ChatFilters { get; } = [
             new Regex(@" [ \w\(\)]+ invoke[s]* a[n]* \w+ spell on [ \w\(\)]+\."),
             new Regex(@" You are now at full \w+\."),
             new Regex(@" [ \w\(\)]+ is now at full \w+ and no longer needs \w+ recovery spells\."),
             new Regex(@" You succesfully cast your spell\."),
         ];
-        public static Regex DebugFilter = null;
-        public static FilterModeEnum FilterMode = FilterModeEnum.NegativeList;
+        public Regex DebugFilter { get; private set; } = null;
+        public FilterModeEnum FilterMode { get; private set; } = FilterModeEnum.NegativeList;
 
         // Logging
-        public static bool LogToFile = false;
-        //public static string LogFile = "console-log.txt";
-        public static bool PrependTimestamp = false;
+        public bool LogToFile { get; private set; } = false;
+        //public string LogFile = "console-log.txt";
+        public bool PrependTimestamp { get; private set; } = false;
 
-        public static string DiscordWebhook = "";
+        public string DiscordWebhook { get; private set; } = "";
 
         // Proxy
-        public static bool UseProxy = false;
-        public static int ProxyLoginRetries = 10;
+        public bool UseProxy { get; private set; } = false;
+        public int ProxyLoginRetries { get; private set; } = 10;
 
-        public static long OnlineProxyListExpiration = 10 * 60; // [s]
+        public long OnlineProxyListExpiration { get; private set; } = 10 * 60; // [s]
 
-        public static string[] OnlineProxyList = {
+        public string[] OnlineProxyList { get; private set; } = {
             //"https://api.openproxylist.xyz/socks5.txt",
             "https://api.proxyscrape.com/?request=displayproxies&proxytype=socks5",
             //"https://proxyspace.pro/socks5.txt",
@@ -150,10 +148,10 @@ namespace Client.Config
         /// <summary>
         /// If it is set to ' ', any input is considered a command.
         /// </summary>
-        public static char InternalCmdChar = '/';
+        public char InternalCmdChar { get; private set; } = '/';
 
         // Read : "ID", "R G B A MODE [FX]"
-        public static readonly Dictionary<string, string> SystemInfoColors = new()
+        public Dictionary<string, string> SystemInfoColors { get; } = new()
         {
             // OLD STUFF Here for compatibility
             {"RG", "0   0   0   255 normal"}, // Black to see when there is an error
@@ -197,24 +195,50 @@ namespace Client.Config
             {"R2_INVITE", "0 255 0 255 around"} // Ring invitation
         };
 
-        public static readonly string WebIgMainDomain = "http://app.ryzom.com";
-        public static int WebIgNotifInterval = 10; // time in minutes
-        public static List<string> WebIgTrustedDomains = ["app.ryzom.com"];
+        public string WebIgMainDomain { get; private set; } = "http://app.ryzom.com";
+        public int WebIgNotifInterval { get; private set; } = 10; // time in minutes
+        public List<string> WebIgTrustedDomains { get; } = ["app.ryzom.com"];
 
-        public static string BrowserProxyUrl = "http://localhost:8000/";
-        public static bool BrowserProxyEnabled = false;
+        public string BrowserProxyUrl { get; private set; } = "http://localhost:8000/";
+        public bool BrowserProxyEnabled { get; private set; } = false;
 
-        public static bool SaveSessionData = false;
+        public bool SaveSessionData { get; private set; } = false;
 
-        public static int MsPerTick = 100;
+        public int MsPerTick { get; private set; } = 100;
 
-        //private static string configPattern = "^(?<parameter>\\w*)[ ]*=[ ]*({(?<value1>\\w*[^={}]*)}|['\"](?<value2>\\w*[^=]*)['\"]|(?<value3>\\w*[^=\"'\\n]*)).*(;|#|\\/\\/)+.*$";
+        private ClientConfig() { }
+
+        /// <summary>Defaults without file IO; for tests and tools.</summary>
+        public static ClientConfig CreateDefault() => new();
+
+        /// <summary>Loads an INI file and returns a new instance.</summary>
+        public static ClientConfig Load(string file)
+        {
+            var config = new ClientConfig();
+            config.LoadFromFile(file);
+            return config;
+        }
 
         /// <summary>
-        /// Load settings from the given INI file
+        /// Write an INI file with default settings; does not change any instance.
+        /// </summary>
+        /// <param name="settingsfile">File to (over)write</param>
+        public static void WriteDefaultSettings(string settingsfile)
+        {
+            // Load embedded default config and adjust line break for the current operating system
+            var settingsContents = string.Join(Environment.NewLine,
+                Resources.client.Split(LineBreaks, StringSplitOptions.None));
+
+            // Write configuration file with current version number
+            File.WriteAllText(settingsfile,
+                $"# Ryzom Console Client v{Program.Version}{Environment.NewLine}{settingsContents}", Encoding.UTF8);
+        }
+
+        /// <summary>
+        /// Load settings from the given INI file into this instance
         /// </summary>
         /// <param name="file">File to load</param>
-        public static void LoadFile(string file)
+        private void LoadFromFile(string file)
         {
             ConsoleIO.WriteLogLine($"Loading settings from {Path.GetFullPath(file)}");
             if (!File.Exists(file)) return;
@@ -269,28 +293,12 @@ namespace Client.Config
         }
 
         /// <summary>
-        /// Write an INI file with default settings
-        /// </summary>
-        /// <param name="settingsfile">File to (over)write</param>
-        public static void WriteDefaultSettings(string settingsfile)
-        {
-            // Load embedded default config and adjust line break for the current operating system
-            var settingsContents = string.Join(Environment.NewLine,
-                Resources.client.Split(LineBreaks, StringSplitOptions.None));
-
-            // Write configuration file with current version number
-            File.WriteAllText(settingsfile,
-                $"# Ryzom Console Client v{Program.Version}{Environment.NewLine}{settingsContents}", Encoding.UTF8);
-        }
-
-        /// <summary>
         /// Load a single setting from INI file or command-line argument
         /// </summary>
         /// <param name="argName">Setting name</param>
         /// <param name="argValue">Setting value</param>
-        /// <returns>TRUE if setting was valid</returns>
         /// <remarks>lowercase cases</remarks>
-        private static void LoadSingleSetting(string argName, string argValue)
+        private void LoadSingleSetting(string argName, string argValue)
         {
             argName = argName.Trim();
             argValue = argValue.Trim();
@@ -429,7 +437,7 @@ namespace Client.Config
 
         private static readonly string[] LineBreaks = ["\r\n", "\r", "\n"];
 
-        private static string CleanUpArgument(string argValue, bool cleanEndComma = false)
+        public static string CleanUpArgument(string argValue, bool cleanEndComma = false)
         {
             if (argValue.EndsWith(';'))
             {

@@ -111,7 +111,7 @@ namespace Client.Messages
                                     else if (numBits == 64)
                                         Format.Add(new MessageField(MessageFieldType.Sint64, numBits));
                                     else
-                                        RyzomClient.GetInstance().GetLogger()?.Warn(
+                                        RyzomClient.LastInstance.GetLogger()?.Warn(
                                             "Can't use sint in format with other size than 8, 16, 32 or 64");
                                 }
 
@@ -186,7 +186,7 @@ namespace Client.Messages
                     }
                     else
                     {
-                        RyzomClient.GetInstance().GetLogger()?.Debug(
+                        RyzomClient.LastInstance.GetLogger()?.Debug(
                             $"Child '{child.Name}' in node '{Name}' already exists, unable to add it");
                         // delete child;
                     }
@@ -212,7 +212,7 @@ namespace Client.Messages
 
                 if (!node.NodesByName.ContainsKey(sub))
                 {
-                    RyzomClient.GetInstance().GetLogger()?.Warn($"Couldn't select node '{sub}', not found in parent '{node.Name}'");
+                    RyzomClient.LastInstance.GetLogger()?.Warn($"Couldn't select node '{sub}', not found in parent '{node.Name}'");
                     return null;
                 }
 
@@ -241,13 +241,13 @@ namespace Client.Messages
 
                 if (node.NbBits == 0)
                 {
-                    RyzomClient.GetInstance().GetLogger()?.Warn($"Couldn't select node '{sub}', parent '{node.Name}' has no bit per child");
+                    RyzomClient.LastInstance.GetLogger()?.Warn($"Couldn't select node '{sub}', parent '{node.Name}' has no bit per child");
                     return null;
                 }
 
                 if (!node.NodesByName.ContainsKey(sub))
                 {
-                    RyzomClient.GetInstance().GetLogger()?.Warn($"Couldn't select node '{sub}', not found in parent '{node.Name}'");
+                    RyzomClient.LastInstance.GetLogger()?.Warn($"Couldn't select node '{sub}', not found in parent '{node.Name}'");
                     return null;
                 }
 
@@ -278,7 +278,7 @@ namespace Client.Messages
 
                 if (index >= node.Nodes.Count)
                 {
-                    RyzomClient.GetInstance().GetLogger()?.Debug(
+                    RyzomClient.LastInstance.GetLogger()?.Debug(
                         $"Couldn't select node from stream, invalid index {index} in parent '{node.Name}'");
                     return null;
                 }
@@ -302,4 +302,4 @@ namespace Client.Messages
             }
         }
     }
-}
+}

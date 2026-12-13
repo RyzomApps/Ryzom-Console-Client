@@ -116,7 +116,7 @@ namespace Client.Entity
 
             // Send Position & Orientation
             // core4 POSITION format is "u32 s32 s32 s32 f" - the client tick goes in front of the coordinates
-            if (Config.ClientConfig.Core4 && client.GetApiNetworkManager() is Network.NetworkManager networkManager)
+            if (((RyzomClient)client).Config.Core4 && client.GetApiNetworkManager() is Network.NetworkManager networkManager)
             {
                 uint tick = networkManager.GetNetworkConnection().CurrentClientTick;
                 out2.Serial(ref tick);

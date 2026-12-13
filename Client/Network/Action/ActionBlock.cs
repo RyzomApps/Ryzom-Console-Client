@@ -38,7 +38,7 @@ namespace Client.Network.Action
         public void Serial(BitMemoryStream msg)
         {
             if (!msg.IsReading() && Cycle == 0)
-                RyzomClient.GetInstance().GetLogger()?.Warn($"Packing action block ({Actions.Count} actions) with unset date");
+                RyzomClient.LastInstance.GetLogger()?.Warn($"Packing action block ({Actions.Count} actions) with unset date");
 
             msg.Serial(ref Cycle);
 
@@ -61,7 +61,7 @@ namespace Client.Network.Action
                     }
                     catch (Exception e)
                     {
-                        RyzomClient.GetInstance().GetLogger()?.Warn($"ActionBase block upacking failed: {e.Message}");
+                        RyzomClient.LastInstance.GetLogger()?.Warn($"ActionBase block upacking failed: {e.Message}");
                         action = null;
                     }
 
@@ -89,7 +89,7 @@ namespace Client.Network.Action
                     var actionSize = ActionFactory.Size(Actions[i]);
 
                     if (actionSize < msgPosAfter - msgPosBefore)
-                        RyzomClient.GetInstance().GetLogger()?.Warn(
+                        RyzomClient.LastInstance.GetLogger()?.Warn(
                             $"ActionBase {Actions[i].Code} declares a lower size ({actionSize} bits) from what it actually serialises ({msgPosAfter - msgPosBefore} bits)");
 
                     //sprintf(cat, " %d(%d bits)", Actions[i]->Code, Actions[i]->size());
@@ -100,4 +100,4 @@ namespace Client.Network.Action
             //nlinfo("Block: %s", buff);
         }
     }
-}
+}

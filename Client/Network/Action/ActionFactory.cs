@@ -53,7 +53,7 @@ namespace Client.Network.Action
 
                 if (action == null)
                 {
-                    RyzomClient.GetInstance().GetLogger().Warn($"Unpacking an action with unknown code, skip it ({code})");
+                    RyzomClient.LastInstance.GetLogger().Warn($"Unpacking an action with unknown code, skip it ({code})");
                 }
                 else
                 {
@@ -71,7 +71,7 @@ namespace Client.Network.Action
         {
             if (!RegisteredAction.ContainsKey(code))
             {
-                RyzomClient.GetInstance().GetLogger().Warn($"CActionFactory::create() try to create an unknown action ({code})");
+                RyzomClient.LastInstance.GetLogger().Warn($"CActionFactory::create() try to create an unknown action ({code})");
                 return null;
             }
 
@@ -140,19 +140,19 @@ namespace Client.Network.Action
         {
             if (!typeof(ActionBase).IsAssignableFrom(creator))
             {
-                RyzomClient.GetInstance().GetLogger().Warn($"ActionBase is not assignable from creator {creator}");
+                RyzomClient.LastInstance.GetLogger().Warn($"ActionBase is not assignable from creator {creator}");
                 return;
             }
 
             if ((int)code >= 256)
             {
-                RyzomClient.GetInstance().GetLogger().Warn($"Cannot register action code {code} because it exceeds 255");
+                RyzomClient.LastInstance.GetLogger().Warn($"Cannot register action code {code} because it exceeds 255");
                 return;
             }
 
             if (RegisteredAction.ContainsKey(code))
             {
-                RyzomClient.GetInstance().GetLogger().Warn($"The code {code} already registered in the CActionFactory");
+                RyzomClient.LastInstance.GetLogger().Warn($"The code {code} already registered in the CActionFactory");
             }
             else
             {
@@ -212,4 +212,4 @@ namespace Client.Network.Action
             return action;
         }
     }
-}
+}

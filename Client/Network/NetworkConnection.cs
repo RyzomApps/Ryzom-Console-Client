@@ -1,4 +1,4 @@
-///////////////////////////////////////////////////////////////////
+﻿///////////////////////////////////////////////////////////////////
 // This file contains modified code from 'Ryzom - MMORPG Framework'
 // http://dev.ryzom.com/projects/ryzom/
 // which is released under GNU Affero General Public License.
@@ -400,8 +400,8 @@ namespace Client.Network
             _visualPropertyTreeRoot.BuildTree();
 
             // xml signatures per shard (atys-live defaults, core4 via MsgFile/DatabaseFile)
-            _msgXmlMD5 = ComputeXmlSignature("data/" + ClientConfig.MsgFile, true); // C++ parity: stream classes stripped
-            _databaseXmlMD5 = ComputeXmlSignature("data/" + ClientConfig.DatabaseFile, false);
+            _msgXmlMD5 = ComputeXmlSignature("data/" + _client.Config.MsgFile, true); // C++ parity: stream classes stripped
+            _databaseXmlMD5 = ComputeXmlSignature("data/" + _client.Config.DatabaseFile, false);
         }
 
         /// <summary>
@@ -466,7 +466,7 @@ namespace Client.Network
 
         private void InitTicks()
         {
-            _msPerTick = ClientConfig.MsPerTick;
+            _msPerTick = _client.Config.MsPerTick;
         }
 
         /// <summary>
@@ -1151,7 +1151,7 @@ namespace Client.Network
         /// </summary>
         private void DecodeVisualProperties(BitMemoryStream msgin)
         {
-            if (!ClientConfig.DecodeVisualProperties)
+            if (!_client.Config.DecodeVisualProperties)
                 return;
 
             try
@@ -1390,17 +1390,17 @@ namespace Client.Network
             {
                 _alreadyWarned = true;
                 var affected = new List<string>();
-                if (msgXmlInvalid) affected.Add(ClientConfig.MsgFile);
-                if (databaseXmlInvalid) affected.Add(ClientConfig.DatabaseFile);
+                if (msgXmlInvalid) affected.Add(_client.Config.MsgFile);
+                if (databaseXmlInvalid) affected.Add(_client.Config.DatabaseFile);
                 _client.GetLogger().Warn($"XML files invalid: server version signature differs for {string.Join(" and ", affected)}.");
 
                 if (msgXmlInvalid)
-                    _client.GetLogger().Warn($"{ClientConfig.MsgFile} client:{Misc.ByteArrToString(_msgXmlMD5)} server:{Misc.ByteArrToString(checkMsgXml)}");
+                    _client.GetLogger().Warn($"{_client.Config.MsgFile} client:{Misc.ByteArrToString(_msgXmlMD5)} server:{Misc.ByteArrToString(checkMsgXml)}");
                 if (databaseXmlInvalid)
-                    _client.GetLogger().Warn($"{ClientConfig.DatabaseFile} client:{Misc.ByteArrToString(_databaseXmlMD5)} server:{Misc.ByteArrToString(checkDatabaseXml)}");
+                    _client.GetLogger().Warn($"{_client.Config.DatabaseFile} client:{Misc.ByteArrToString(_databaseXmlMD5)} server:{Misc.ByteArrToString(checkDatabaseXml)}");
             }
 
-            _msPerTick = ClientConfig.MsPerTick;
+            _msPerTick = _client.Config.MsPerTick;
 
             _currentServerTick = (uint)(_synchronize + _currentReceivedNumber * 2);
 
@@ -1643,7 +1643,9 @@ namespace Client.Network
             message.Serial(ref _userId);
 
             // Language
-            message.Serial(ref ClientConfig.LanguageCode);
+            // a property cannot be passed by ref to the serializer; local variable
+            var languageCode = _client.Config.LanguageCode;
+            message.Serial(ref languageCode);
 
             _client.GetLogger().Debug($"sendSystemLogin {message}");
             _connection.Send(message.Buffer(), message.Length);
@@ -2232,7 +2234,7 @@ namespace Client.Network
                             else
                             {
                                 // TEMP
-                                RyzomClient.GetInstance().GetLogger().Debug($"{_currentServerTick}: S{(ushort)slot}u: Received mode with null pos");
+                                RyzomClient.LastInstance.GetLogger().Debug($"{_currentServerTick}: S{(ushort)slot}u: Received mode with null pos");
                             }
                         }
                     }
@@ -2288,4 +2290,4 @@ namespace Client.Network
     {
         public NetworkLoginException(string message) : base(message) { }
     }
-}
+}

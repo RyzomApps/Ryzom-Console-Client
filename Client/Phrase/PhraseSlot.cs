@@ -6,7 +6,6 @@
 // Copyright 2010 Winch Gate Property Limited
 ///////////////////////////////////////////////////////////////////
 
-using Client.Config;
 using Client.Sheet;
 using Client.Stream;
 
@@ -25,11 +24,11 @@ namespace Client.Phrase
         /// <summary>
         /// This serial is made for server->client com
         /// </summary>
-        public static PhraseSlot Serial(BitMemoryStream impulse, SheetIdFactory sheetIdFactory)
+        public static PhraseSlot Serial(BitMemoryStream impulse, SheetIdFactory sheetIdFactory, bool core4)
         {
             var ret = new PhraseSlot();
-            PhraseCom.Serial(ref ret.Phrase, impulse, sheetIdFactory);
-            if (ClientConfig.Core4)
+            PhraseCom.Serial(ref ret.Phrase, impulse, sheetIdFactory, core4);
+            if (core4)
             {
                 // the deployed core4 server serials KnownSlot as uint32 (its CSPhraseSlot::serial
                 // predates the 16-bit narrowing found in the core4 source tree)

@@ -74,7 +74,7 @@ namespace Client.Database
                         }
                         else
                         {
-                            RyzomClient.GetInstance().GetLogger().Warn($"CCDBNodeLeaf::init : property is an INT and should be between [1,64] but it is {nbBit} bit(s).");
+                            RyzomClient.LastInstance.GetLogger().Warn($"CCDBNodeLeaf::init : property is an INT and should be between [1,64] but it is {nbBit} bit(s).");
                             _type = EPropType.UNKNOWN;
                         }
 
@@ -91,7 +91,7 @@ namespace Client.Database
                         }
                         else
                         {
-                            RyzomClient.GetInstance().GetLogger().Warn(
+                            RyzomClient.LastInstance.GetLogger().Warn(
                                 $"CCDBNodeLeaf::init : property is an SINT and should be between [1,64] but it is {nbBit} bit(s).");
                             _type = EPropType.UNKNOWN;
                         }
@@ -113,7 +113,7 @@ namespace Client.Database
                         // ELSE type unknown.
                         else
                         {
-                            RyzomClient.GetInstance().GetLogger().Warn($"CCDBNodeLeaf::init : type '{type}' is unknown.");
+                            RyzomClient.LastInstance.GetLogger().Warn($"CCDBNodeLeaf::init : type '{type}' is unknown.");
                             _type = EPropType.UNKNOWN;
                         }
 
@@ -194,7 +194,7 @@ namespace Client.Database
             }
             else
             {
-                RyzomClient.GetInstance().GetLogger().Warn($"CCDBNodeLeaf::readDelta : Property Type Unknown ('{(uint)_type}') -> not serialized.");
+                RyzomClient.LastInstance.GetLogger().Warn($"CCDBNodeLeaf::readDelta : Property Type Unknown ('{(uint)_type}') -> not serialized.");
             }
         }
 
@@ -415,4 +415,4 @@ namespace Client.Database
             _parent?.OnLeafChanged(this);
         }
     }
-}
+}

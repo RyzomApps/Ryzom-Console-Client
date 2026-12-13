@@ -33,7 +33,7 @@ namespace Client.Network.Proxy
             workingSocks5ProxyUdp = null;
 
             // Download and open the proxies file to read from.
-            var proxies = DownloadProxyList(RyzomClient.GetInstance().GetLogger()).Where(hostString => (hostString.Trim().Length != 0 && !hostString.Trim().StartsWith("#") && IPAddress.TryParse(hostString.Split(':')[0], out _))).ToList();
+            var proxies = DownloadProxyList(RyzomClient.LastInstance.Config, RyzomClient.LastInstance.GetLogger()).Where(hostString => (hostString.Trim().Length != 0 && !hostString.Trim().StartsWith("#") && IPAddress.TryParse(hostString.Split(':')[0], out _))).ToList();
             proxies.Shuffle();
 
             //var rnd = new Random(DateTime.Now.Millisecond);
@@ -90,7 +90,7 @@ namespace Client.Network.Proxy
             workingSocks5ProxyTcp = null;
 
             // Download and open the proxies file to read from.
-            var proxies = DownloadProxyList(RyzomClient.GetInstance().GetLogger()).Where(proxy => proxy.Trim().Length != 0 && !proxy.Trim().StartsWith('#') && IPAddress.TryParse(proxy.Split(':')[0], out _)).ToList();
+            var proxies = DownloadProxyList(RyzomClient.LastInstance.Config, RyzomClient.LastInstance.GetLogger()).Where(proxy => proxy.Trim().Length != 0 && !proxy.Trim().StartsWith('#') && IPAddress.TryParse(proxy.Split(':')[0], out _)).ToList();
             proxies.Shuffle();
 
             //var rnd = new Random(DateTime.Now.Millisecond);
@@ -150,14 +150,14 @@ namespace Client.Network.Proxy
         /// Downloads all proxy lists, saves them into a file and returns the list.
         /// </summary>
         /// <returns>string array of proxy server addresses</returns>
-        public static string[] DownloadProxyList(ILogger logger)
+        public static string[] DownloadProxyList(ClientConfig config, ILogger logger)
         {
             var ret = new List<string>();
 
             // Check if local file exists and is fresh
-            if (!File.Exists("./data/proxies.txt") || (DateTime.Now - File.GetLastWriteTime("./data/proxies.txt")).TotalSeconds > ClientConfig.OnlineProxyListExpiration)
+            if (!File.Exists("./data/proxies.txt") || (DateTime.Now - File.GetLastWriteTime("./data/proxies.txt")).TotalSeconds > config.OnlineProxyListExpiration)
             {
-                var proxyUrls = ClientConfig.OnlineProxyList;
+                var proxyUrls = config.OnlineProxyList;
 
                 logger?.Info($"Downloading proxy ips from {proxyUrls.Length} proxy lists. This could take some time...");
 

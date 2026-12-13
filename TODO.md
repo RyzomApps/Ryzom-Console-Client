@@ -1,8 +1,8 @@
 # RCC TODO
 
 ## Object model (for multiple client instances in one process)
-- remove all GetInstance() and add a reference to the client *(medium, ~50 call sites in 17 files, mostly mechanical)*
-- non static ClientConfig *(medium-hard, ~140 accesses; risk: core4 tables frozen at type init)*
+- ~~remove all GetInstance() and add a reference to the client~~ *(done: `RyzomClient.LastInstance` transitional accessor at the remaining call sites — loggers, DB nodes, actions/messages; next step is passing the client explicitly into those classes)*
+- ~~non static ClientConfig~~ *(done: instance class with `Load()` / `CreateDefault()`; injected via `RyzomClient.Config`; core4 tables moved to `Inventory.ItemSlotLayout` (static Atys/Core4 constants, selected once per client) and constructor params on `InventoryCategoryForCharacter`/`PhraseCom`/`PhraseSlot`)*
 - ~~non static DatabaseManager~~ (done: root database per instance)
 - action factory registry and impulse decode state per connection *(easy-medium, half a day)*
 - ~~web transfer thread per client~~ (done)

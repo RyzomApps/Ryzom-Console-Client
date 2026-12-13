@@ -18,6 +18,7 @@ namespace Client.Network.Web
 
         private static HttpListener _listener;
         private readonly ILogger _logger;
+        private readonly ClientConfig _config;
 
         private readonly IWebTransfer _transfer;
 
@@ -34,9 +35,10 @@ namespace Client.Network.Web
         {
             _transfer = transfer;
             _logger = client.GetLogger();
+            _config = ((RyzomClient)client).Config;
 
             _listener = null;
-            _url = ClientConfig.BrowserProxyUrl;
+            _url = ((RyzomClient)client).Config.BrowserProxyUrl;
         }
 
         private void StartThread()
@@ -111,7 +113,7 @@ namespace Client.Network.Web
 
                     if (req.Url.Authority.Trim() == "")
                     {
-                        realDomain = ClientConfig.WebIgMainDomain + realDomain;
+                        realDomain = _config.WebIgMainDomain + realDomain;
                     }
 
                     if (realDomain.StartsWith("/"))
@@ -124,13 +126,13 @@ namespace Client.Network.Web
                     }
                     else if (realDomain.Trim() == "")
                     {
-                        realDomain = ClientConfig.WebIgMainDomain;
+                        realDomain = _config.WebIgMainDomain;
                         realPath = req.Url.AbsolutePath;
                     }
                     else
                     {
                         realPath = $"/{realDomain}";
-                        realDomain = ClientConfig.WebIgMainDomain;
+                        realDomain = _config.WebIgMainDomain;
                     }
 
                     var url = $"{realDomain}{realPath}{req.Url.Query}";

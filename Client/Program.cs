@@ -23,6 +23,7 @@ namespace Client
     internal class Program
     {
         private static RyzomClient _client;
+        private static ClientConfig _config;
 
         public static string[] Startupargs;
 
@@ -110,7 +111,7 @@ namespace Client
             // Process INI configuration file
             if (args.Length >= 1 && File.Exists(args[0]) && Path.GetExtension(args[0]).ToLower() == ".cfg")
             {
-                ClientConfig.LoadFile(args[0]);
+                _config = ClientConfig.Load(args[0]);
 
                 // remove INI configuration file from arguments array
                 var argsTmp = args.ToList();
@@ -119,18 +120,22 @@ namespace Client
             }
             else if (File.Exists("client.cfg"))
             {
-                ClientConfig.LoadFile("client.cfg");
+                _config = ClientConfig.Load("client.cfg");
             }
-            else ClientConfig.WriteDefaultSettings("client.cfg");
+            else
+            {
+                ClientConfig.WriteDefaultSettings("client.cfg");
+                _config = ClientConfig.Load("client.cfg");
+            }
 
             // Asking the user to type in missing data such as user name and password
-            if (ClientConfig.Username == "")
+            if (_config.Username == "")
             {
                 ConsoleIO.WriteLineFormatted("§dPlease enter your username:");
-                ClientConfig.Username = Console.ReadLine();
+                _config.Username = Console.ReadLine();
             }
 
-            if (ClientConfig.Password == "")
+            if (_config.Password == "")
             {
                 RequestPassword();
             }
@@ -147,11 +152,11 @@ namespace Client
         /// </summary>
         private static void RequestPassword()
         {
-            ConsoleIO.WriteLineFormatted($"§dPlease type the password for {ClientConfig.Username}:");
-            ClientConfig.Password = ConsoleIO.BasicIo ? Console.ReadLine() : ConsoleIO.ReadPassword();
-            if (ClientConfig.Password == "")
+            ConsoleIO.WriteLineFormatted($"§dPlease type the password for {_config.Username}:");
+            _config.Password = ConsoleIO.BasicIo ? Console.ReadLine() : ConsoleIO.ReadPassword();
+            if (_config.Password == "")
             {
-                ClientConfig.Password = "-";
+                _config.Password = "-";
             }
 
             if (ConsoleIO.BasicIo) return;
@@ -172,7 +177,7 @@ namespace Client
         /// </summary>
         private static void InitializeClient()
         {
-            _client = new RyzomClient();
+            _client = new RyzomClient(_config);
         }
 
         /// <summary>
@@ -201,4 +206,4 @@ namespace Client
             Environment.Exit(exitcode);
         }
     }
-}
+}

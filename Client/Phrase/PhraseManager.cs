@@ -653,7 +653,7 @@ namespace Client.Phrase
             }
             else
             {
-                RyzomClient.GetInstance().GetLogger().Warn($"<CCDBSynchronised::write> can't write {fileName} : the database has not been initialized");
+                RyzomClient.LastInstance.GetLogger().Warn($"<CCDBSynchronised::write> can't write {fileName} : the database has not been initialized");
             }
         }
 
@@ -692,7 +692,7 @@ namespace Client.Phrase
                 @out.Serial(ref memoryId);
                 @out.Serial(ref slotId);
                 @out.Serial(ref pid);
-                PhraseCom.Serial(ref phrase, @out, _sheetIdFactory);
+                PhraseCom.Serial(ref phrase, @out, _sheetIdFactory, _client.Config.Core4);
 
                 _client.GetNetworkManager().Push(@out);
                 _client.GetLogger().Debug($"{sMsg} {memoryId} {slotId} {pid} (phrase) sent");
@@ -746,7 +746,7 @@ namespace Client.Phrase
             {
                 var slotId = (ushort)phraseId;
                 @out.Serial(ref slotId);
-                PhraseCom.Serial(ref phrase, @out, _sheetIdFactory);
+                PhraseCom.Serial(ref phrase, @out, _sheetIdFactory, _client.Config.Core4);
                 _client.GetNetworkManager().Push(@out);
                 _client.GetLogger().Debug($"{sMsg} {slotId} sent");
             }
@@ -1037,4 +1037,4 @@ namespace Client.Phrase
             // Ignore: If the phrase erased was currently executed, must stop it
         }
     }
-}
+}

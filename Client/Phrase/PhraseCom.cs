@@ -7,7 +7,6 @@
 ///////////////////////////////////////////////////////////////////
 
 using API.Sheet;
-using Client.Config;
 using Client.Sheet;
 using Client.Stream;
 using System;
@@ -49,7 +48,7 @@ namespace Client.Phrase
         /// <summary>
         /// This serial is made for server->client com. NB: SheetId must be initialized.
         /// </summary>
-        public static void Serial(ref PhraseCom phrase, BitMemoryStream stream, SheetIdFactory sheetIdFactory)
+        public static void Serial(ref PhraseCom phrase, BitMemoryStream stream, SheetIdFactory sheetIdFactory, bool core4)
         {
             if (stream.IsReading())
                 phrase = new PhraseCom();
@@ -156,7 +155,7 @@ namespace Client.Phrase
 
             // the deployed core4 server predates the IconIndex field in CSPhraseCom::serial;
             // reading/writing it there would shift the stream by 8 bits.
-            if (!ClientConfig.Core4)
+            if (!core4)
             {
                 stream.Serial(ref phrase._iconIndex);
             }

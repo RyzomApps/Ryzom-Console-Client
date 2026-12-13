@@ -37,7 +37,7 @@ namespace Client.Network.Web
 
             // Cookies
             var cookies = new CookieContainer();
-            cookies.Add(new Uri(ClientConfig.WebIgMainDomain), new Cookie("ryzomId", _ryzomClient?.SessionData?.Cookie ?? ""));
+            cookies.Add(new Uri(_ryzomClient.Config.WebIgMainDomain), new Cookie("ryzomId", _ryzomClient?.SessionData?.Cookie ?? ""));
 
             // Handler
             var handler = new HttpClientHandler()
@@ -53,7 +53,7 @@ namespace Client.Network.Web
             _httpClient.DefaultRequestHeaders.Clear();
             _httpClient.DefaultRequestHeaders.TryAddWithoutValidation("user-agent", Constants.UserAgent);
             _httpClient.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("*/*"));
-            _httpClient.DefaultRequestHeaders.AcceptLanguage.Add(new StringWithQualityHeaderValue(CultureInfo.GetCultureInfo(ClientConfig.LanguageCode).ToString()));
+            _httpClient.DefaultRequestHeaders.AcceptLanguage.Add(new StringWithQualityHeaderValue(CultureInfo.GetCultureInfo(_ryzomClient.Config.LanguageCode).ToString()));
             _httpClient.DefaultRequestHeaders.AcceptCharset.Add(new StringWithQualityHeaderValue("utf-8"));
         }
 
@@ -101,7 +101,7 @@ namespace Client.Network.Web
             var name = _ryzomClient.GetNetworkManager()?.PlayerSelectedHomeShardName;
             name = EntityHelper.RemoveTitleAndShardFromName(name);
 
-            url += $"{(url.IndexOf('?') != -1 ? "&" : "?")}shardid={_ryzomClient.CharacterHomeSessionId}&name={name}&lang={ClientConfig.LanguageCode}&datasetid={userEntity.DataSetId()}&ig=1";
+            url += $"{(url.IndexOf('?') != -1 ? "&" : "?")}shardid={_ryzomClient.CharacterHomeSessionId}&name={name}&lang={_ryzomClient.Config.LanguageCode}&datasetid={userEntity.DataSetId()}&ig=1";
 
             var cid = _ryzomClient.SessionData.CookieUserId * 16 + _ryzomClient.GetNetworkManager().PlayerSelectedSlot;
             url += $"&cid={cid}&authkey={GetWebAuthKey()}";
@@ -135,4 +135,4 @@ namespace Client.Network.Web
             return Misc.GetMD5(rawKey).ToLower();
         }
     }
-}
+}

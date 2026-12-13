@@ -416,7 +416,7 @@ namespace Client.Helper
         {
             const string sepStart = "<";
             const string sepEnd = "> ";
-            var prefix = RyzomClient.GetInstance().Channel.ToString();
+            var prefix = RyzomClient.LastInstance.Channel.ToString();
 
             _prefixLength = sepStart.Length + prefix.Length + sepEnd.Length;
 
@@ -431,7 +431,7 @@ namespace Client.Helper
             try
             {
                 if (!BasicIoNoColor)
-                    Console.ForegroundColor = ChatColor.GetConsoleColorFromMinecraftColor(ChatColor.GetMinecraftColorForChatGroupType(RyzomClient.GetInstance().Channel)[1]);
+                    Console.ForegroundColor = ChatColor.GetConsoleColorFromMinecraftColor(ChatColor.GetMinecraftColorForChatGroupType(RyzomClient.LastInstance.Channel)[1]);
             }
             catch
             {

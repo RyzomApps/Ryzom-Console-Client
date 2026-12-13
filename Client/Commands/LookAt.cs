@@ -1,4 +1,4 @@
-using API;
+﻿using API;
 using API.Commands;
 using API.Entity;
 using Client.Config;
@@ -37,7 +37,7 @@ namespace Client.Commands
                 return true;
             }
 
-            if (!ClientConfig.SendPosition)
+            if (!RyzomClient.LastInstance.Config.SendPosition)
             {
                 responseMsg = "LookAt requires SendPosition to be enabled (see sendposition in the config).";
                 return true;

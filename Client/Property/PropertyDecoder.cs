@@ -118,7 +118,7 @@ namespace Client.Property
                     act.Position[2] = act.Position16[2];
                     _entities[act.Slot].PosIsRelative = true;
                     _entities[act.Slot].PosIsInterior = false;
-                    RyzomClient.GetInstance().GetLogger().Debug($"Relative Pos: {act.Position[0]} {act.Position[1]} {act.Position[2]} Pos16: {act.Position16[0]} {act.Position16[1]} {act.Position16[2]} Date {act.GameCycle}");
+                    RyzomClient.LastInstance.GetLogger().Debug($"Relative Pos: {act.Position[0]} {act.Position[1]} {act.Position[2]} Pos16: {act.Position16[0]} {act.Position16[1]} {act.Position16[2]} Date {act.GameCycle}");
                 }
                 else
                 {
@@ -169,4 +169,4 @@ namespace Client.Property
             return new Vector3(_refPosX / 1000f, _refPosY / 1000f, 0);
         }
     }
-}
+}

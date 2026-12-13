@@ -92,11 +92,11 @@ namespace Client.Chat
                 bms.Serial(ref mode);
                 bms.Serial(ref dynamicChannelId, 64);
                 _networkManager.Push(bms);
-                //RyzomClient.GetInstance().GetLogger().Debug($"impulseCallBack : {msgType} {mode} sent");
+                //RyzomClient.LastInstance.GetLogger().Debug($"impulseCallBack : {msgType} {mode} sent");
             }
             else
             {
-                RyzomClient.GetInstance().GetLogger().Warn($"Unknown message named '{msgType}'.");
+                RyzomClient.LastInstance.GetLogger().Warn($"Unknown message named '{msgType}'.");
             }
         }
 
@@ -120,7 +120,7 @@ namespace Client.Chat
             if (!complete)
             {
                 _chatBuffer.Add(new ChatMsgNode(chatMsg, true));
-                RyzomClient.GetInstance().GetLogger().Debug("<impulseTell> Received TELL, put in buffer : waiting association");
+                RyzomClient.LastInstance.GetLogger().Debug("<impulseTell> Received TELL, put in buffer : waiting association");
                 return;
             }
 
@@ -322,4 +322,4 @@ namespace Client.Chat
             }
         }
     }
-}
+}

@@ -10,7 +10,7 @@ using Client.Helper;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
-using static Client.Config.ClientConfig;
+using Client.Config;
 
 namespace Client.Logger
 {
@@ -18,18 +18,25 @@ namespace Client.Logger
     {
         private readonly object _loggerLock = new object();
 
+        protected ClientConfig Config { get; }
+
+        public FilteredLogger(ClientConfig config)
+        {
+            Config = config;
+        }
+
         protected bool ShouldDisplay(FilterChannel channel, string msg)
         {
             try
             {
                 // Determine the current filter mode (positivelist = 0, negativelist = 1)
-                bool isNegativelistMode = FilterMode == FilterModeEnum.NegativeList;
+                bool isNegativelistMode = Config.FilterMode == ClientConfig.FilterModeEnum.NegativeList;
 
                 // Select the appropriate regex list based on the channel
                 List<Regex> regexesToUse = channel switch
                 {
-                    FilterChannel.Chat => ChatFilters,
-                    FilterChannel.Debug => [DebugFilter],
+                    FilterChannel.Chat => Config.ChatFilters,
+                    FilterChannel.Debug => [Config.DebugFilter],
                     _ => null
                 };
 
@@ -121,4 +128,4 @@ namespace Client.Logger
             Chat
         }
     }
-}
+}
