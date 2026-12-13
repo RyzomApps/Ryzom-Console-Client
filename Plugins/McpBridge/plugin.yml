@@ -1,0 +1,5 @@
+name: McpBridge
+main: McpBridge.Main
+version: 1.0.3
+author: mcpbridge-agent
+softdepend: [MapData, PathFinder]

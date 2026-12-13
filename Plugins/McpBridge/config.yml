@@ -1,0 +1,5 @@
+# Name under which the endpoint registers (the "instance" of nel_mcp)
+listenName: rcc
+# Trust decisions of a config file, weaker than --ctrl-trusted of the graphic client
+trusted: false
+contentSource: ""

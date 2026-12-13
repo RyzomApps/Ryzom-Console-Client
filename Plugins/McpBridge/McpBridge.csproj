@@ -1,0 +1,29 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IntermediateOutputPath>$(SolutionDir)\obj\$(MSBuildProjectName)</IntermediateOutputPath>
+    <TargetFramework>net8.0</TargetFramework>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <OutDir>$(SolutionDir)\bin\$(Configuration)\$(TargetFramework)\plugins</OutDir>
+    <Platforms>AnyCPU</Platforms>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
+    <GenerateSerializationAssemblies>Off</GenerateSerializationAssemblies>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Remove="config.yml" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="config.yml" />
+    <EmbeddedResource Include="plugin.yml" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\API\API.csproj">
+      <Private>false</Private>
+      <CopyLocalSatelliteAssemblies>false</CopyLocalSatelliteAssemblies>
+    </ProjectReference>
+    <!-- PathFinder: soft dependency only — accessed at runtime via PathFinderBridge (reflection), no build reference. -->
+    <!-- MapData: soft dependency only — accessed at runtime via MapDataBridge (reflection), no build reference. -->
+  </ItemGroup>
+</Project>
