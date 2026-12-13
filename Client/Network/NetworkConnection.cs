@@ -400,8 +400,25 @@ namespace Client.Network
             _visualPropertyTreeRoot.BuildTree();
 
             // xml signatures per shard (atys-live defaults, core4 via MsgFile/DatabaseFile)
-            _msgXmlMD5 = GetXmlSignature("data/" + ClientConfig.MsgFile, true); // C++ parity: stream classes stripped
-            _databaseXmlMD5 = GetXmlSignature("data/" + ClientConfig.DatabaseFile, false);
+            _msgXmlMD5 = ComputeXmlSignature("data/" + ClientConfig.MsgFile, true); // C++ parity: stream classes stripped
+            _databaseXmlMD5 = ComputeXmlSignature("data/" + ClientConfig.DatabaseFile, false);
+        }
+
+        /// <summary>
+        /// Hash a configured data file; on read failure logs the path and returns an all-FF
+        /// placeholder so the server signature check reports the mismatch instead of crashing.
+        /// </summary>
+        private byte[] ComputeXmlSignature(string path, bool removeStreamClasses)
+        {
+            try
+            {
+                return GetXmlSignature(path, removeStreamClasses);
+            }
+            catch (IOException e)
+            {
+                _client.GetLogger().Warn($"Could not read {path} for the server signature check: {e.Message}");
+                return Enumerable.Repeat((byte)0xFF, 16).ToArray();
+            }
         }
 
         /// <summary>
@@ -1366,15 +1383,21 @@ namespace Client.Network
             msgin.Serial(ref checkMsgXml);
             msgin.Serial(ref checkDatabaseXml);
 
-            var xmlInvalid = !checkMsgXml.SequenceEqual(_msgXmlMD5) || !checkDatabaseXml.SequenceEqual(_databaseXmlMD5);
+            var msgXmlInvalid = !checkMsgXml.SequenceEqual(_msgXmlMD5);
+            var databaseXmlInvalid = !checkDatabaseXml.SequenceEqual(_databaseXmlMD5);
 
-            if (xmlInvalid && !_alreadyWarned)
+            if ((msgXmlInvalid || databaseXmlInvalid) && !_alreadyWarned)
             {
                 _alreadyWarned = true;
-                _client.GetLogger().Warn("XML files invalid: msg.xml and database.xml files are invalid (server version signature is different).");
+                var affected = new List<string>();
+                if (msgXmlInvalid) affected.Add(ClientConfig.MsgFile);
+                if (databaseXmlInvalid) affected.Add(ClientConfig.DatabaseFile);
+                _client.GetLogger().Warn($"XML files invalid: server version signature differs for {string.Join(" and ", affected)}.");
 
-                _client.GetLogger().Warn($"msg.xml client:{Misc.ByteArrToString(_msgXmlMD5)} server:{Misc.ByteArrToString(checkMsgXml)}");
-                _client.GetLogger().Warn($"database.xml client:{Misc.ByteArrToString(_databaseXmlMD5)} server:{Misc.ByteArrToString(checkDatabaseXml)}");
+                if (msgXmlInvalid)
+                    _client.GetLogger().Warn($"{ClientConfig.MsgFile} client:{Misc.ByteArrToString(_msgXmlMD5)} server:{Misc.ByteArrToString(checkMsgXml)}");
+                if (databaseXmlInvalid)
+                    _client.GetLogger().Warn($"{ClientConfig.DatabaseFile} client:{Misc.ByteArrToString(_databaseXmlMD5)} server:{Misc.ByteArrToString(checkDatabaseXml)}");
             }
 
             _msPerTick = ClientConfig.MsPerTick;
