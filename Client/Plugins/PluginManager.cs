@@ -18,6 +18,8 @@ using System.Linq;
 using System.Net.Http;
 using System.Numerics;
 using System.Reflection;
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
 using System.Text.RegularExpressions;
 using System.Threading;
 
@@ -68,28 +70,28 @@ namespace Client.Plugins
         }
 
         /// <summary>
-        /// True when the assembly contains a concrete type implementing IPlugin.
-        /// Dependency dlls (Newtonsoft.Json, ImageSharp, ...) do not.
-        /// Assemblies whose types fail to resolve (their own deps missing) count as
-        /// candidates: a real plugin is caught later by the loader with its
-        /// dependencies resolved.
+        /// True when the assembly embeds a plugin.yml resource. Dependency dlls
+        /// (Newtonsoft.Json, ImageSharp, ...) do not. Checked from PE metadata only —
+        /// no assembly is loaded just to scan the plugins folder.
         /// </summary>
         private static bool IsPluginCandidate(FileInfo file)
         {
             try
             {
-                var assembly = Assembly.LoadFrom(file.FullName);
+                using var stream = file.OpenRead();
+                using var peReader = new PEReader(stream);
 
-                foreach (var type in assembly.GetTypes())
+                if (!peReader.HasMetadata)
+                    return false;
+
+                var metadata = peReader.GetMetadataReader();
+
+                foreach (var handle in metadata.ManifestResources)
                 {
-                    if (!type.IsAbstract && !type.IsInterface &&
-                        typeof(IPlugin).IsAssignableFrom(type))
+                    if (metadata.GetString(metadata.GetManifestResource(handle).Name)
+                        .EndsWith("plugin.yml", StringComparison.OrdinalIgnoreCase))
                         return true;
                 }
-            }
-            catch (ReflectionTypeLoadException)
-            {
-                return true;
             }
             catch (Exception)
             {
