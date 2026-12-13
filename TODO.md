@@ -26,5 +26,5 @@
 - Core4 ACHIEVEMENTS / TELEPORTER impulses — acknowledged only
 
 ## Housekeeping
-- Remove the large commented-out C++ leftovers (sheet manager, string manager, web transfer, browse handler, user entity) *(easy but tedious, several hundred lines)*
+- ~~Remove the large commented-out C++ leftovers (sheet manager, string manager, web transfer, browse handler, user entity)~~ (done: ~1100 lines removed; stale WebIG test fixed)
 - ~~Save string cache periodically~~ (flush timer, 60 s)
