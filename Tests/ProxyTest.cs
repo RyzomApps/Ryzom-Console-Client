@@ -83,7 +83,9 @@ namespace Tests
 
             client.GetLogger().Info(remoteStr);
 
-            Assert.Contains("301 Moved Permanently", remoteStr);
+            // The shard web server answers directly today; older deployments redirected (301).
+            Assert.True(remoteStr.Contains("200 OK") || remoteStr.Contains("301 Moved Permanently"),
+                $"unexpected HTTP response: {remoteStr[..Math.Min(80, remoteStr.Length)]}");
         }
     }
 }
