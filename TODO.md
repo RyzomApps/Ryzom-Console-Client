@@ -10,7 +10,7 @@
 ## Missing features (not ported from the Ryzom client)
 - ServerToLocalAutoCopy: class is complete but never wired up (inventory/exchange/context menu sync to the local database) *(medium: wiring + testing against live DB)*
 - Entity observers for mission, team and animal databases *(medium: needs message handling for those DB trees)*
-- Remove entity: deregister database observers on entity removal *(easy)*
+- ~~Remove entity: deregister database observers on entity removal~~ *(done: slot guards, target-slot clearing (C++ slotRemoved parity), backup-property and DB-entry reference cleanup)*
 - HLState of creature sheets (lootable / harvestable flags on entities) *(easy)*
 - PacketStamps: latency and retransmission bookkeeping in the connection *(medium-hard: C++ algorithm port, live-shard validation)*
 - Long actions cannot be sent to the server (empty pack) *(easy-medium: wire format already known from unpack)*

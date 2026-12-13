@@ -125,6 +125,14 @@ namespace Client.Entity
         protected DatabaseNodeBranch DbEntry;
 
         /// <summary>
+        /// Release the database node reference when the entity is removed from the manager.
+        /// </summary>
+        public void ClearDbEntry()
+        {
+            DbEntry = null;
+        }
+
+        /// <summary>
         /// 'true' as long as the entity has not received any position.
         /// </summary>
         protected bool _firstPos;

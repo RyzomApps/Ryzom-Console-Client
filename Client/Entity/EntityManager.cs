@@ -207,12 +207,38 @@ namespace Client.Entity
         /// <returns>bool : 'true' if the entity has been correctly removed</returns> 
         public bool Remove(in byte slot, bool warning)
         {
+            if (slot >= _nbMaxEntity || _entities[slot] == null)
+            {
+                if (warning)
+                    client.GetLogger().Warn($"Attempt on delete the slot '{slot}' that is not allocated.");
+                return false;
+            }
+
+            // Do not delete the user.
+            if (slot == 0)
+            {
+                if (warning)
+                    client.GetLogger().Warn("Cannot remove the entity in the slot 0 (user slot).");
+                return false;
+            }
+
             if (warning)
                 client.Plugins.OnEntityRemove(slot, warning);
 
-            //_client.GetLogger().Info($"EntityManager.Remove({slot}, {warning})");
+            // C++ parity (CEntityManager::remove): inform the other entities so they
+            // drop a target pointing at the removed slot.
+            foreach (var entity in _entities)
+            {
+                if (entity != null && entity.TargetSlot() == slot)
+                    entity.SetTargetSlot(Constants.InvalidSlot);
+            }
 
-            // TODO: Implementation
+            // Properties of a gone entity must not leak into a future entity reusing the slot.
+            _backupedChanges.Remove((uint)slot);
+
+            // Drop the database node reference held by the entity (C++ deletes the
+            // CCharacterCL; RCC entities hold no DB observers of their own).
+            _entities[slot].ClearDbEntry();
             _entities[slot] = null;
 
             return true;
