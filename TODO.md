@@ -8,15 +8,16 @@
 - ~~web transfer thread per client~~ (done)
 
 ## Missing features (not ported from the Ryzom client)
-- ServerToLocalAutoCopy: class is complete but never wired up (inventory/exchange/context menu sync to the local database) *(medium: wiring + testing against live DB)*
-- Entity observers for mission, team and animal databases *(medium: needs message handling for those DB trees)*
+- Dynamic chat channels are not updated after joining *(medium; only worth it if channel-based chat handling is ever needed)*
+- ServerToLocalAutoCopy: class is complete but never wired up (inventory/exchange/context menu sync to the local database) *(medium; solves a UI problem RCC does not have — keep as reference, do not wire)*
 - ~~Remove entity: deregister database observers on entity removal~~ *(done: slot guards, target-slot clearing (C++ slotRemoved parity), backup-property and DB-entry reference cleanup)*
 - ~~HLState of creature sheets (lootable / harvestable flags on entities)~~ *(done: CharacterSheet.HLState read as sint32 — C++ serialEnum parity, core4 sheet format identical; InitProperties switch per CCharacterCL::initProperties)*
 - PacketStamps: latency and retransmission bookkeeping in the connection *(medium-hard: C++ algorithm port, live-shard validation)*
 - ~~Long actions cannot be sent to the server (empty pack)~~ *(done: Pack = Serial(ref _value, _nbBits), C++ CActionSint64::pack parity; ActionBlock.Serial already validates declared size at pack time)*
 - ~~Critical zone proposals: accept/decline commands~~ *(done: 'crzoneenter accept|decline' sends MISSION:ENTER_CRITICAL bool — CEnterCRZone parity; pending flag set by ASK_ENTER_CRITICAL, cleared by CLOSE_ENTER_CRITICAL)*
+- UDP datagram fragmentation over the proxied socket *(hard: rarely needed, only for oversized impulses; MultiPart already covers the overflow case)*
 - Plugin loading via AssemblyLoadContext per plugin: isolate plugin dependencies, allow per-plugin versions, no "first load wins"; plugin.yml read without loading the assembly (PEReader) *(medium-hard: rework PluginClassLoader/PluginLoader; API stays in the default context for type identity)*
-- Mission / team DB observers + NPC-icon parity: register branch observers on MISSIONS (npc_icon.cpp is the C++ template: mission start/stop leaves, npc alias, skill/inventory prerequisites); RCC has the observing infrastructure, only registration + evaluation are missing *(medium)*
+- Mission / team DB observers + NPC-icon parity: register branch observers on MISSIONS (npc_icon.cpp is the C++ template: mission start/stop leaves, npc alias, skill/inventory prerequisites); RCC has the observing infrastructure, only registration + evaluation are missing *(medium; highest remaining value — feeds mission availability to map.view / future missions.list)*
 - Expose MapFogChunks / MapMarks / TargetWeakness / OnlinePlayerNames via INetworkManager (or a small IMapInfoProvider interface) so plugins stop casting to the internal NetworkManager *(easy)*
 
 ## Acknowledged gaps (fine as is for a console client)
